@@ -61,6 +61,7 @@ async function run(browser,phone){
  assert.equal(await p.locator('.leafRow.locked').count(),2)
  if(phone)await p.tap('#logClose');else await press('Escape')
  await press('c');await tick(1.87);await test({driving:false,step:0})
+ await move('w',((await state()).origin[2]-15)/3.94)
  await move('d',1.78);await test({near:'crow'});await use(.84);await test({scene:'crow',heard:true,page:1})
  await snap('02-稻草人的话');await done()
  await move('a',1.78);await move('w',2.14);await use(1.26);await move('w',1.17);await enter()

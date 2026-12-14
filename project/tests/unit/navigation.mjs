@@ -2,10 +2,12 @@ import assert from 'node:assert/strict'
 import { Vector3 } from 'three'
 import { walkSpace } from '../../src/castle/interior.js'
 import { regions, inLake } from '../../src/world/regions.js'
+import { cottageBlocks, lambs } from '../../src/world/maps/pasture.js'
 
 // Only the foliage textures need a canvas at import time.
 globalThis.document = { createElement: () => ({ getContext: () => new Proxy({}, { get: () => () => {} }) }) }
 const { journey } = await import('../../src/core/journey.js')
+const { hgt } = await import('../../src/world/land.js')
 delete globalThis.document
 globalThis.matchMedia = () => ({ matches: false })
 
@@ -15,14 +17,23 @@ Object.defineProperty(globalThis, 'localStorage', { value: {
   getItem: key => store.get(key) ?? null,
   setItem: (key, value) => store.set(key, value)
 }, configurable: true })
-localStorage.setItem(checkpoint, JSON.stringify({
-  step: 7, mask: 15, post: 3, bound: true, ribbon: true, zone: 'out', region: 0
-}))
 function load() {
   const rooms = { hall: walkSpace('hall'), bed: walkSpace('bed'), bridge: walkSpace('bridge') }
   return journey(rooms, () => {}, { position: new Vector3() })
 }
 
+const opening = load()
+const start = opening.lens.position
+assert.ok(hgt(start.x, start.z) < opening.c.y - 5, 'Start in the valley below the castle')
+assert.ok(lambs.length && cottageBlocks.length)
+for (const [x, z] of [...lambs, ...cottageBlocks]) {
+  assert.ok(hgt(x, z) < opening.c.y - 5, `Pasture above the valley at ${x}, ${z}`)
+}
+console.log('PASS downhill start and pasture layout')
+
+localStorage.setItem(checkpoint, JSON.stringify({
+  step: 7, mask: 15, post: 3, bound: true, ribbon: true, zone: 'out', region: 0
+}))
 const g = load()
 const eye = g.lens.position
 const position = () => [g.c.x, g.c.z, g.c.face]

@@ -68,7 +68,7 @@ const styles=`
 const titles=['torch','lamp','heart']
 const sceneIcons={crow:'feather',wood:'torch',ignite:'torch',lamp:'lamp',heart:'heart',restore:'heart',bell:'bell'}
 const guides=[
- '山那边传来警报，城堡的烟囱一点动静也没有。向右找稻草人问路，或直接走到红门下放梯，上去后再推门。',
+ '山那边传来警报，城堡的烟囱一点动静也没有。从牧场沿小路上坡，可以找城堡右边的稻草人问路，也可以直接到红门下放梯，走上去再推门。',
  '城堡失去了蒸汽。走到炉台前，找右边用红布扎好的小捆干柴。',
  '你找到了干柴和火柴。把干柴放进冷灶，划亮火柴。',
  '在红门旁转动门盘，选好颜色后开门。靠近风灯传递火种，再回红门换一种颜色。顺序随你。',

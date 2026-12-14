@@ -348,6 +348,6 @@ export function journey(rooms,tip,lens){
   if(room==='out'&&saved.post===2&&i===0)arrive('out',[5.75,-26.92],-.46)
   else if(room==='out')arrive('out',world(1.42,4.01),c.face+PI)
   else arrive(room,rooms[room].spawn,room==='bed'?.28:0)
- }else arrive('out',[-1.58,15.25])
+ }else arrive('out',world(1.42,52))
  return Object.assign(g,{nearby,scanCrow,elevation,pilot,switchCab,look,parkAction:park,use,tick,local,world,ground,rooms})
 }

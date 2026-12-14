@@ -1,5 +1,6 @@
 import {regions,LIMIT,inLake,scarecrow,lakeShore} from '../world/regions.js'
-import {paths,blocks} from '../world/paths.js'
+import {paths,blocks,villageTrail} from '../world/paths.js'
+import {lambs} from '../world/maps/pasture.js'
 import {hgt} from '../world/land.js'
 
 const {cos,sin,PI,abs,hypot,min,max,round,floor,exp}=Math,TAU=2*PI
@@ -76,10 +77,11 @@ function text(c,s,x,z,size,col=ink,outline=shell,serif=false){
 }
 function smooth(x){x=clamp(x,0,1);return x*x*(3-2*x)}
 function meadowPaths(){
- const trails=[[],[],[]]
+ const trails=[[],[],[],[]]
  for(let z=3;z<=43;z+=.4)trails[0].push([-1.61+sin((z-5.6)*.343)*2.04+17.7*smooth((z-21)/22),z])
  for(let x=-37;x<=-3;x+=.4)trails[1].push([x,15-42*smooth((-x-4)/32)+sin(x*.49)*1.5])
  for(let x=0;x<=40;x+=.4)trails[2].push([x,9-22*smooth(x/39)+sin(.37*x)*1.42])
+ for(let z=23;z<=60;z+=.4)trails[3].push([villageTrail(z),z])
  return trails
 }
 // Sample the same height field as the terrain mesh. Trace level lines once
@@ -187,11 +189,9 @@ function landscapeSheet(index){
    for(let x of [-8,1])circle(c,x,46,1.65,'#ad5031',ink,.28)
   }
  }
- if(!index)for(const [x,z] of [[-9,7],[-7,26],[11,34],[-20,46]]){
-  for(let j=0;j<6;j++){
-   const a=x+rand()*6-3,b=z+rand()*4-2
-   circle(c,a,b,.71,'#fffad7','#7e663e',.16);circle(c,a+.69,b-.18,.36,'#4f392d')
-  }
+ if(!index)for(const [x,z,yaw,s] of lambs){
+  circle(c,x,z,.71*s,'#fffad7','#7e663e',.16)
+  circle(c,x+.69*s*sin(yaw),z+.69*s*cos(yaw),.36*s,'#4f392d')
  }
  for(const [color,width] of [['#9b693f',2.93],['#fff3ca',2.16]]){
   c.strokeStyle=color;c.lineWidth=width

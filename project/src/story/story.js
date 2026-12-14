@@ -190,7 +190,7 @@ export function story(g,tip){
   if(!indoor){
    const e=g.lens.position,[x,z]=g.world(1.42,4.1),near=hypot(e.x-x,e.z-z)<6
    if(step===0&&!s.heard&&!near&&!g.parked)
-    return {...scarecrow,y:hgt(scarecrow.x,scarecrow.z)+3.9,name:'稻草人',task:'向右走，和稻草人说话'}
+    return {...scarecrow,y:hgt(scarecrow.x,scarecrow.z)+3.9,name:'稻草人',task:'上坡找城堡右边的稻草人'}
    if(step===3&&s.post===1)return {x,z,y:g.c.y+5,name:'掌舵',task:'按 C 或点「驾驶」，送信去北坡'}
    if(step===3&&s.post===2)return {...people.mail,y:hgt(people.mail.x,people.mail.z)+2.34,task:'把信交给邮筒旁的阿榛'}
    if(step===3&&s.post===3&&!lit(g.region)){

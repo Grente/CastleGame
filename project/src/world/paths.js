@@ -1,7 +1,9 @@
+import {cottageBlocks as cottages} from './maps/pasture.js'
 import {townBlocks} from './maps/oldtown.js'
 import {harborBlocks} from './maps/harbor.js'
-export const cottages=[[-13,34,3.55,2.52],[8,44,3.3,2.36],[-25,53,3.14,2.26],[-16,15,2.72,1.96],[-15.5,-4,2.34,1.78]]
+export {cottages}
 // Shared centre lines for the walking paths and the hand-drawn chart.
+export const villageTrail=z=>-1.58+1.13*Math.sin((z-52)*.236)-.145*Math.max(0,z-52)**2
 export const paths=[
  null,
  [[[-1.6,4],[-1,10],[2,14],[3,22]],

@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {regions,lakeShore} from './regions.js'
-import {paths,blocks,cottages} from './paths.js'
+import {paths,blocks,cottages,villageTrail} from './paths.js'
 import {wilds} from './wilds.js'
 import {pasture} from './maps/pasture.js'
 import {oldtown} from './maps/oldtown.js'
@@ -199,6 +199,7 @@ function road(x,z){
  }
  let d=8
  if(z>1&&z<46)d=max(3-z,z-43,abs(x-trail(z))-(z<22?.98:1.32))
+ if(z>21&&z<63)d=min(d,max(23-z,z-60,abs(x-villageTrail(z))-1.18))
  if(x> -39&&x< -1)d=min(d,max(x+3,-37-x,(abs(z-west(x))-.94-.5*sin(-.105*x-.38))*.73))
  if(x> -1&&x<42)d=min(d,max(-x,x-40,(abs(z-east(x))-.87-.42*sin(.088*x))*.76))
  if(abs(x+36)<6&&abs(z+27)<6)d=min(d,Math.hypot(x+36,z+27)-3.41)
@@ -307,7 +308,8 @@ function ground(root,u){
  let rocks=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshLambertMaterial(),1170)
  let q=new T.Object3D()
  for(let i=0;i<rocks.count;i++){
-  let z=4+39*R(),x=trail(z)+(R()-.5)*3.3
+  const village=i%6===0
+  let z=village?23+37*R():4+39*R(),x=(village?villageTrail(z):trail(z))+(R()-.5)*3.3
   if(i%3===1){x=-4-R()*32;z=west(x)+(R()-.5)*3.2}
   if(i%3===2){x=R()*39;z=east(x)+(R()-.5)*3.2}
   let s=.023+R()**4*.104

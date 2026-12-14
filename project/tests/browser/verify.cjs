@@ -33,6 +33,8 @@ async function run(browser,phone){
  await snap('01-草坡')
  const base=await state()
  assert.equal(base.player,undefined)
+ const approach=base.origin[2]-base.castle.z-7
+ assert.ok(approach>20,'Start downhill with a walk to the stairs')
  if(!phone){
   const radius=a=>Math.hypot(...a.cam.map((n,i)=>n-a.origin[i]))
   await pan(p,0,false,null,211)
@@ -70,8 +72,8 @@ async function run(browser,phone){
  if(phone){
   const c=await p.context().newCDPSession(p),box=await p.locator('#stick').boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2
   const touch=(type,coords)=>c.send('Input.dispatchTouchEvent',{type,touchPoints:coords.map(([x,y],id)=>({x,y,id}))})
-  await touch('touchStart',[[x,y]]);await touch('touchMove',[[x,y-43]]);await tick(1.21);await touch('touchEnd',[])
- }else await move('w',2.11)
+  await touch('touchStart',[[x,y]]);await touch('touchMove',[[x,y-43]]);await tick(approach/6.95);await touch('touchEnd',[])
+ }else await move('w',approach/3.94)
  await test({near:'land'})
  await snap('02-门前')
  await hit('e');await tick(1.31);await test({park:1,near:'approach',where:'out',door:0});await snap('03-放梯')
@@ -128,11 +130,11 @@ async function run(browser,phone){
  await p.locator('[data-icon="moon"]').click();await tick(4.62);await test({weather:[0,0,1]});await snap('18-星夜')
  await p.click('#music');assert.equal(await p.locator('#music').getAttribute('aria-pressed'),'true')
  await p.click('#music');assert.equal(await p.locator('#music').getAttribute('aria-pressed'),'false')
- // Start over at the hill for the original stamp collection walk.
+ // Walk uphill again and turn west at the edge of the stair prompt.
  await hit('Escape');await p.click('#restart');await p.click('#confirmProgress')
  await p.waitForFunction(()=>window.ready&&window.inspect().story.step===0)
  if(!phone){
-  await move('w',1.72);await move('a',8.67);await move('w',7.6)
+  await move('w',(base.origin[2]-8.5)/3.94);await move('a',8.67);await move('w',7.6)
   await test({near:'site'});await hit('e');await test({marks:[true,false,false]})
   await move('s',3.2);await move('d',18.32);await test({near:'site'});await hit('e')
   await move('s',12.9);await move('a',4.53);await test({near:'site'});await hit('e')
