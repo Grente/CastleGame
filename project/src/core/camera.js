@@ -5,6 +5,7 @@ import {scarecrow} from '../world/regions.js'
 import {people} from '../story/errands.js'
 import {finaleCamera} from '../story/beacons.js'
 import {townBlocks} from '../world/maps/oldtown.js'
+import {harborWalls} from '../world/maps/harbor.js'
 const {sin,cos,exp,min,max,abs,hypot,atan2,sqrt}=Math
 const vec=()=>new T.Vector3()
 const shortTurn=(a,b)=>Math.atan2(sin(b-a),cos(b-a))
@@ -90,7 +91,7 @@ export function cameras(g,cam,hearth){
    }
   }
   wall(c.x-3.78,c.x+3.78,c.z-3.18,c.z+3.37,c.y+10)
-  for(const house of homes)wall(...house)
+  for(const house of g.region===3?harborWalls:homes)wall(...house)
   return reach
  }
  function outsideBoom(sx,sz,a,tall,portrait,dt,zoom){

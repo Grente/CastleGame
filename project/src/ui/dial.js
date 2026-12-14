@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {signal} from '../audio/music.js'
 import {regions,dialOrder} from '../world/regions.js'
 
 const TAU=2*Math.PI
@@ -79,7 +80,10 @@ export function doorDial(root){
  }
  return {hit,select,init(g,command){
   plot=g.story
-  const choose=i=>{g.dest=i;select(i)}
+  const choose=i=>{
+   if(g.dest!==i)signal('colour',i)
+   g.dest=i;select(i)
+  }
   const step=d=>choose(dialOrder[(dialOrder.indexOf(g.dest)+d+4)%4])
   el('dialLeft').onclick=()=>step(-1)
   el('dialRight').onclick=()=>step(1)

@@ -116,7 +116,7 @@ for (const i of regions.keys()) {
 
   const start = position()
   g.pilot()
-  if (i === 2) {
+  if (i === 2 || i === 3) {
     assert.equal(g.driving, false)
     g.parkAction()
     tick(110, -1)
@@ -143,24 +143,33 @@ for (const i of regions.keys()) {
   assert.ok(g.marks.every(Boolean))
 }
 assert.equal(store.size, regions.length + 1)
-console.log('PASS travel stamps, parking in three regions, fixed town house, lake and harbor shores')
+console.log('PASS travel stamps, parking in two regions, fixed houses in town and harbor, lake and harbor shores')
 
-// The helm in town returns to the previous grassland parking spot before E is pressed.
+// Either fixed home returns to the previous grassland parking spot before E is pressed.
 enter()
-exit(2)
-enter()
-eye.set(3.66, 1.55, 3.22)
-use('bridge')
-assert.equal(g.zone, 'bridge')
-assert.equal(g.region, 2)
-checkMotion(2.08)
-tick(25, -1)
-assert.equal(g.region, 0)
-assert.equal(g.dest, 0)
-assert.equal(g.park, 1)
-assert.equal(g.driving, false)
-assert.deepEqual(position(), parked[0])
-assert.equal(JSON.parse(store.get(checkpoint)).region, 0)
+for (const i of [2, 3]) {
+  exit(i)
+  g.angle = 0
+  tick(25, -1)
+  assert.ok(eye.z >= 3.37, 'The house stops walking at the red door')
+  use('door')
+  eye.set(3.66, 1.55, 3.22)
+  use('bridge')
+  assert.equal(g.zone, 'bridge')
+  assert.equal(g.region, i)
+  checkMotion(2.08)
+  tick(25, -1)
+  assert.equal(g.region, 0)
+  assert.equal(g.dest, 0)
+  assert.equal(g.park, 1)
+  assert.equal(g.driving, false)
+  assert.deepEqual(position(), parked[0])
+  assert.equal(JSON.parse(store.get(checkpoint)).region, 0)
+  if (i === 2) {
+    eye.set(0, 1.55, 3.05)
+    use('salon')
+  }
+}
 use('drive')
 assert.ok(g.driving && g.cockpit)
 checkMotion(5.42)
@@ -180,7 +189,7 @@ for (const i of regions.keys()) {
   restored.region = i
   assert.deepEqual(restored.marks, [true, true, true])
 }
-console.log('PASS town helm returns to grass, manual boarding, saved stamps and area')
+console.log('PASS town and harbor helms return to grass, manual boarding, saved stamps and area')
 
 const room = g.rooms.hall
 const blocked = room.move(-1, 3.74, 0, -9)

@@ -1,4 +1,5 @@
 import { chapterNo, chapters } from '../story/story.js'
+import { tracks, currentTrack, chooseTrack, cuesEnabled, toggleCues } from '../audio/music.js'
 
 const $ = id => document.getElementById(id)
 const styles = `
@@ -7,11 +8,17 @@ const styles = `
 #settingsPanel h2{display:flex;align-items:center;gap:12px;color:#ffe4ab;margin:0 36px 19px 0;font:600 26px/1.4 KaiTi,STKaiti,serif;letter-spacing:.14em}
 #settingsPanel h2 .i{height:25px;width:25px}
 #settingsPanel .close{right:17px;top:22px;color:#ffdfac}
+#settingsPanel #helpKey{position:absolute;right:66px;top:22px;color:#d8e5d4;font-size:14px;gap:6px}
+#helpKey .i{height:18px;width:18px;color:#ffd38c}
 #settingsPanel button{min-height:40px;touch-action:manipulation}
 #settingsPanel .opts,#settingsPanel footer{display:flex;align-items:center;gap:10px}
 #settingsPanel .opts button{flex:1;min-height:47px;gap:9px;border-radius:10px;font-size:14px;background:#779d9030;border:1px solid #adcfc343}
 #settingsPanel .opts button .i{color:#ffd38c;height:19px}
+#settingsPanel .opts [aria-pressed=true]{color:#ffe3a8;border-color:#e7c78788;background:#bb8a362b}
 #settingsPanel [aria-pressed=true] .slash{display:none}
+#trackList{display:flex;gap:4px;margin-top:10px;padding:4px;background:#061d2375;border-radius:12px}
+#trackList button{flex:1;min-width:0;border-radius:9px;font-size:14px;color:#bcdbd5}
+#trackList button[aria-pressed=true]{background:#e4b05c26;color:#ffe3a8;box-shadow:inset 0 0 0 1px #ffda8777}
 #settingsPanel h3{margin:22px 0 10px;font-size:14px;letter-spacing:.12em;color:#ead8ae;font-weight:500;display:flex;align-items:center;gap:12px}
 #settingsPanel h3:after{content:'';flex:1;background:linear-gradient(to right,#c3ac743d,transparent);height:1px}
 #chapterChoices{display:grid;gap:6px}
@@ -38,12 +45,14 @@ const styles = `
  #settingsPanel{padding:21px 18px 18px}
  #settingsPanel h2{font-size:24px;margin-bottom:14px}
  #settingsPanel .close{top:18px;right:12px}
+ #settingsPanel #helpKey{top:18px;right:55px}
  #chapterChoices button{padding:10px;gap:8px}
  #chapterChoices b{font-size:16px;letter-spacing:.015em}
  #settingsPanel footer button{font-size:14px}
  #settingsPanel .primary{min-width:112px}
 }
-@media(max-width:345px){#chapterChoices .i,#settingsPanel .opts .i,#restart .i{display:none}}
+@media(max-width:365px){#chapterChoices .i,#settingsPanel .opts .i,#restart .i,#helpKey .i{display:none}}
+@media(max-height:500px){#settingsPanel #helpKey{top:10px}}
 @media(max-height:500px){#settingsPanel{padding-top:14px;padding-bottom:13px}#settingsPanel h2{font-size:22px;margin-bottom:8px}#settingsPanel .close{top:10px}#settingsPanel h3,#settingsPanel footer{margin-top:10px}#settingsPanel footer{padding-top:8px}#chapterChoices button,#settingsPanel .opts button{min-height:38px;padding:6px 12px}}
 `
 
@@ -58,9 +67,13 @@ export function settingsPanel(g, svg, command) {
         <button id="settingsClose" class="close" aria-label="返回">${svg('x')}</button>
         <h2 id="settingsTitle"></h2>
         <div id="settingsHome">
+          <button id="helpKey">${svg('guide')}旅行指南</button>
           <div class="opts">
             <button id="soundSetting">${svg('note')}<span></span></button>
-            <button id="helpKey">${svg('guide')}旅行指南</button>
+            <button id="cueSetting">${svg('note')}<span></span></button>
+          </div>
+          <div id="trackList" role="group" aria-label="选择配乐">
+            ${tracks.map(name => '<button>' + name + '</button>').join('')}
           </div>
           <h3>重玩章节</h3>
           <div id="chapterChoices"></div>
@@ -85,10 +98,21 @@ export function settingsPanel(g, svg, command) {
     $('chapterChoices').append(button)
     return button
   })
+  const choices = [...$('trackList').children]
+  choices.forEach((button, index) => {
+    button.onclick = () => {
+      chooseTrack(index)
+      if ($('music').getAttribute('aria-pressed') !== 'true') $('music').click()
+      syncSound()
+    }
+  })
   function syncSound() {
+    choices.forEach((button, index) => button.setAttribute('aria-pressed', String(index === currentTrack())))
     const on = $('music').getAttribute('aria-pressed') === 'true'
     $('soundSetting').setAttribute('aria-pressed', String(on))
-    $('soundSetting').querySelector('span').textContent = on ? '音乐已开启' : '音乐已关闭'
+    $('soundSetting').querySelector('span').textContent = on ? '背景音乐 · 开' : '背景音乐 · 关'
+    $('cueSetting').setAttribute('aria-pressed', String(cuesEnabled()))
+    $('cueSetting').querySelector('span').textContent = cuesEnabled() ? '互动配乐 · 开' : '互动配乐 · 关'
   }
   function home(focus) {
     pending = undefined
@@ -137,6 +161,7 @@ export function settingsPanel(g, svg, command) {
     }
   }
   $('soundSetting').onclick = () => { $('music').click(); syncSound() }
+  $('cueSetting').onclick = () => { toggleCues(); syncSound() }
   $('helpKey').onclick = () => command('h')
   $('settingsClose').onclick = $('resume').onclick = () => command('escape')
   $('settings').onclick = e => { if (e.target === $('settings')) command('escape') }

@@ -1,0 +1,11 @@
+人生的旋转木马 (Merry-Go-Round of Life) · 作曲 久石让
+《哈尔的移动城堡》主题曲片段，游戏内钢琴改编。未使用电影原声录音。
+https://classical.music.apple.com/cn/album/883513360
+
+Salamander Grand Piano v3 · Alexander Holm
+https://github.com/sfzinstruments/SalamanderGrandPiano
+CC BY 3.0 · https://creativecommons.org/licenses/by/3.0/
+Selected recordings from https://tonejs.github.io/audio/salamander/
+C2, F#2, C3, F#3, C4, F#4, C5 and F#5 were trimmed, leveled,
+downmixed to mono and concatenated as four-second MP3 segments.
+The sample license applies to the piano recordings only.

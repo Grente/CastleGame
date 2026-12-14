@@ -18,6 +18,10 @@ const localModules = {
           : require.resolve(name)
       return { path: file, namespace: 'app' }
     })
+    build.onLoad({ filter: /\.mp3$/, namespace: 'app' }, ({ path: file }) => ({
+      contents: fs.readFileSync(file),
+      loader: 'binary'
+    }))
     build.onLoad({ filter: /.*/, namespace: 'app' }, ({ path: file }) => ({
       contents: read(file),
       loader: 'js'
@@ -43,7 +47,7 @@ async function buildGame() {
   const js = result.outputFiles[0].text.replace(/<\/script/gi, '<\\/script')
   const license = read(path.join(three, '..', 'LICENSE'))
   const html = template.replace('/*app*/', () => js)
-    .replace('<!--license-->', () => '<!-- Three.js\n' + license + '-->')
+    .replace('<!--license-->', () => '<!-- Three.js\n' + license + '\n' + read(path.join(src, 'audio', 'credits.txt')) + '-->')
 
   if (!fs.existsSync(gameFile) || read(gameFile) !== html) fs.writeFileSync(gameFile, html)
   console.log('Built ' + gameFile + ' (' + Buffer.byteLength(html) + ' bytes)')

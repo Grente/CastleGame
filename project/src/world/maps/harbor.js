@@ -21,6 +21,12 @@ const goods=[
 const towers=[[8,20,1],[-63,20,.83],[54,20,1.14],[79,19,.77]]
 const posts=[[-9.7,16.8],[12.9,19],[-18,15],[-33,21],[20,17],[34,17],[50,19],[-51,22],[-18,-17],[-21,2],[17,-4]]
 const stacks=[[-36,-18,21],[-30,-18,17],[33,-22,19],[39,-22,18],[-58,-50,24],[27,-88,21],[78,-35,20]]
+// Only solid buildings should retract the camera, not the open crane frames.
+export const harborWalls=[
+ [-24.3,-19.7,18.7,23.3,16],
+ ...sheds.map(([x,z,w,d,h])=>[x-w/2,x+w/2,z-d/2,z+d/2,h+w*.193]),
+ ...stacks.map(([x,z,h])=>[x-1.23,x+1.23,z-1.23,z+1.23,h])
+]
 export const harborBlocks=[
  [-22,21,2.24,2.24],
  ...towers.map(([x,z,k])=>[x,z,k*2.06,k*2.06]),
@@ -124,7 +130,8 @@ export function harbor(root,hgt){
    if(abs(x)<23)for(let k=0;k<3;k++)tube(teak,x,.12+k*.076,24.46,.296,half)
   }
  }
- for(const x of [-4.64,-3.3]){
+ // Keep the tram rails alongside the townhouse, clear of its foundations.
+ for(const x of [1.55,2.89]){
   box(coal,x,.004,-40,.186,.014,127);box(0x9a9586,x,.016,-40,.081,.024,127)
   for(let i=-32;i<24;i+=2)box(iron,x,.012,i,.33,.019,.135)
  }

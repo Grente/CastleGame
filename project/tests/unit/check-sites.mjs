@@ -9,10 +9,10 @@ function passable(index, x, z) {
   if (Math.max(Math.abs(x), Math.abs(z)) > LIMIT) return false
   const pier = index === 1 && x >= 1.62 && x <= 4.38 && z >= 21 && z <= 36
   if (!pier && inLake(index, x, z, .28)) return false
-  if (index === 2) {
+  if (index === 2 || index === 3) {
     if (Math.abs(x + 3) < 3.78 && z > -3.18 && z < 3.37) return false
-    if (townProps.some(([cx, cz, w, h]) => Math.abs(x - cx) < w && Math.abs(z - cz) < h)) return false
   }
+  if (index === 2 && townProps.some(([cx, cz, w, h]) => Math.abs(x - cx) < w && Math.abs(z - cz) < h)) return false
   return !blocks[index].some(([cx, cz, w, h]) => Math.abs(x - cx) < w + .13 && Math.abs(z - cz) < h + .13)
 }
 

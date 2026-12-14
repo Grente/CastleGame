@@ -25,7 +25,7 @@ npm --prefix project run test:browser
 | `project/src/main.js`、`frame.html` | 场景装配、输入、每帧更新与渲染，以及页面结构和基础样式 |
 | `project/src/core/` | `journey.js` 管移动和交互，`camera.js` 管视角，`thresholds.js`、`windows.js` 管门后预览与窗外实景 |
 | `project/src/world/` | `regions.js` 地区定义，`paths.js` 道路与阻挡，`land.js` 地形、天空和地图装载，`maps/` 各地独有景物 |
-| `project/src/castle/` | 城堡与老城小屋外观、客厅、卧室、船舵、炉火。交互点、房间边界与碰撞集中在 `interior.js` |
+| `project/src/castle/` | 城堡、老城和港湾小屋外观、客厅、卧室、船舵、炉火。交互点、房间边界与碰撞集中在 `interior.js` |
 | `project/src/actors/` | `dandy.js` 稻草人，`folk.js` 邮差、面包师、观星老人和小狗 |
 | `project/src/story/` | `story.js` 主线，`progress.js` 章节起点和重置，`errands.js` 位置及触发条件，`post-office.js` 道具与人物调度，其他文件负责彩蛋、心脏、风灯和停战演出 |
 | `project/src/ui/`、`audio/` | 地图、门盘、任务面板、印记手记、配乐与提示音 |
@@ -39,13 +39,14 @@ npm --prefix project run test:browser
 
 - `g.zone` 是当前空间，`g.region` 是实际地图，`g.dest` 是门盘选中的目的地。转盘选色与推门换地图分开发生。地图索引依次是 0 草坡、1 湖畔、2 老城、3 港湾，门盘顺时针顺序为 `[0, 1, 3, 2]`。
 - 徒步直接控制镜头锚点。徒步和驾驶共用相对于镜头的移动向量。W/S 前后，A/D 横移，斜向速度归一化，拖动画面改变朝向。没有玩家模型，仍受家具、建筑与水岸碰撞限制。放梯和推门分两次互动。V 循环切换三种视角，拖动调整俯仰，滚轮或双指控制缩放。
-- 生火恢复驾驶，送信解锁门盘。老城只有固定小屋，室外禁止驾驶和收放楼梯。走近室内船舵，地区和门盘同时回到草坡，保持停驻。玩家再按 E 才掌舵。
+- 生火恢复驾驶，送信解锁门盘。老城和港湾使用固定小屋（`g.town`），室外禁止驾驶和收放楼梯。走近室内船舵，地区和门盘同时回到草坡，保持停驻。玩家再按 E 才掌舵。
+- 背景音乐和互动配乐共用一个 Web Audio 上下文，开关独立。`audio/music.js` 管播放和音量，`audio/cues.js` 管互动乐句。互动配乐默认开启，关闭时保存 `meadow.cues.muted`。只在动作成功时调用 `signal`，避免渲染和输入重复触发。
 - 主线存入浏览器 `localStorage` 的 `meadow.fourLetters.v1`。进度由 `step`、送信阶段 `post`、拼信标记 `bound` 和缎带标记 `ribbon` 共同决定。四盏风灯、七颗星石和四地彩蛋分别使用 `mask`、`stars`、`secrets` 位掩码。
 - 旅行印记独立保存在 `meadow.stamps.1` 和 `meadow.stamps.map.<地区索引>`。按 Esc 或点右上角齿轮打开 `ui/settings.js`。重玩章节时 `story/progress.js` 仅回退剧情，保留印记、星石和彩蛋。完整重置仅删除本游戏的存档和四地印记。调整存档字段时为旧存档提供缺省值并更新读档测试。
 
 ## 如何扩展
 
-1. **增加任务或对话**　先在 [errands.js](project/src/story/errands.js) 确定位置和触发范围，再检查 [story.js](project/src/story/story.js) 的 `nearby()`、`act()`、`goal()`。彩蛋由靠近后互动触发，任务面板只显示主线和回信。同步维护 `briefing()`、`trail()`、`ui/chapters.js` 和 `ui/story-ui.js`。涉及物件和特写时再修改 `post-office.js`、`camera.js`。
+1. **增加任务或对话**　先在 [errands.js](project/src/story/errands.js) 确定位置和触发范围，再检查 [story.js](project/src/story/story.js) 的 `nearby()`、`act()`、`goal()`。彩蛋由靠近后互动触发，通关后任务面板和手记显示线索与进度。同步维护 `briefing()`、`trail()`、`ui/chapters.js` 和 `ui/story-ui.js`。涉及物件和特写时再修改 `post-office.js`、`camera.js`。
 2. **扩展地图**　先改 [regions.js](project/src/world/regions.js) 与 `world/maps/`，同步更新 `paths.js`、`land.js` 的 `install()` 和 `ui/atlas.js`。目前门盘、风灯和手记按四地设计。新增第五地时还需检查门盘扇区、`mask === 15`、彩蛋位数、任务计数及旧存档迁移。保留已有地图索引。
 3. **改房间与出入口**　同步核对模型、`castle/interior.js` 的交互位置和通行范围、`core/thresholds.js` 的门后预览及 `core/windows.js` 的窗外视角。检查进出两个方向的半开门画面。
 
@@ -55,12 +56,13 @@ npm --prefix project run test:browser
 | --- | --- |
 | `npm --prefix project test` | 24 种点灯顺序、旧存档、地标可达性、驾驶与碰撞。直接加载源码 |
 | `npm --prefix project run test:browser` | 桌面和手机竖屏模拟，检查移动、视角、室内、投喂及断网运行 |
+| `npm --prefix project run test:audio` | 离线检查键盘和触屏互动的声音输出、独立静音、偏好保存和背景音乐 |
 | `npm --prefix project run test:story` | 走通三章、重开和存档。追加 `-- desktop` 或 `-- mobile` 可只测一种尺寸 |
 | `npm --prefix project run test:settings` | 设置菜单、重玩已解锁章节、取消与完整重置、其他存储键保护 |
 | `npm --prefix project run test:move` | 视角、键盘及摇杆平移、斜向速度、拖动驾驶 |
 | `npm --prefix project run test:doors` | 双向开门、三种视角、老城靠舵回草坡 |
 | `npm --prefix project run test:helm` | 实时时钟下验证旧存档、靠舵、掌舵和离舵 |
-| `npm --prefix project run test:secrets` | 四地彩蛋、任务栏隐藏检查、七星石和结局回放 |
+| `npm --prefix project run test:secrets` | 四地彩蛋、通关后线索与计数、七星石和结局回放 |
 | `npm --prefix project run test:play` | 实时操作稻草人对话、地图、进屋和翻书 |
 | `npm --prefix project run verify` | 顺序运行构建、单元测试、浏览器基础路线和三章测试 |
 | `npm --prefix project run previews` | 使用已有桌面截图生成拼图。四地实景使用历史地图截图，缺图会提示 |

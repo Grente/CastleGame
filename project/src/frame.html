@@ -82,9 +82,18 @@ h2{margin:5px 0 20px;font:600 26px KaiTi,serif;letter-spacing:.15em}
 #booknav button{font-size:14px;height:38px;padding:0 8px}
 #pages button:hover{background:#82521c15}
 [hidden]{display:none!important}
-#start{display:grid;place-content:center;text-align:center;letter-spacing:.19em;background:radial-gradient(ellipse at 50% 60%,#558082,#163b49);transition:opacity .44s}
-#start b{font:30px KaiTi,serif}
-#start span{font-size:13px;margin-top:14px}
+#start{z-index:20;display:grid;place-content:center;justify-items:center;text-align:center;letter-spacing:.15em;background:radial-gradient(ellipse at 50% 65%,#42777b,#163b49 82%);transition:opacity .44s}
+#start b{font:600 clamp(30px,5vw,40px) KaiTi,STKaiti,serif;letter-spacing:.23em;padding-left:.23em;color:#fff0c9}
+#start span{font-size:14px;margin:15px 20px 0;line-height:1.8}
+#start svg{width:min(190px,52vw,50vh);margin-bottom:12px}
+#sails{transform-origin:94px 51px;animation:windmill 5s linear infinite}
+#start i{width:126px;height:2px;overflow:hidden;margin-top:19px;background:#ffedc331}
+#start i:before{content:'';display:block;width:50%;height:100%;background:linear-gradient(90deg,transparent,#ffe7ac,transparent);animation:breeze 1.4s ease-in-out infinite}
+@keyframes windmill{to{transform:rotate(360deg)}}
+@keyframes breeze{from{transform:translateX(-100%)}to{transform:translateX(200%)}}
+#start.failed i{display:none}
+#start.failed #sails{animation:none}
+@media(prefers-reduced-motion:reduce){#start #sails,#start i:before{animation:none}}
 @media(pointer:coarse),(max-width:840px){#stick{display:block}#arrows,#hint{display:none}}
 @media (max-width:840px),(orientation:portrait){
 :root{--pad:17px;--bottom:max(22px,calc(13px + env(safe-area-inset-bottom)))}
@@ -167,7 +176,7 @@ h2{margin:5px 0 20px;font:600 26px KaiTi,serif;letter-spacing:.15em}
 <button title="火烧云黄昏" data-icon="sunset" aria-pressed="false"></button>
 <button title="通透星夜" data-icon="moon" aria-pressed="false"></button>
 </div>
-<button id="music" class="glass" data-icon="note" title="开启音乐" aria-pressed="false"></button>
+<button id="music" class="glass" data-icon="note" title="开启背景音乐" aria-pressed="false"></button>
 <button class="glass" id="settingsKey" data-icon="gear" title="游戏设置 (Esc)" aria-haspopup="dialog"></button><button id="screen" class="glass" data-icon="screen" title="全屏"></button>
 </div>
 
@@ -215,7 +224,7 @@ h2{margin:5px 0 20px;font:600 26px KaiTi,serif;letter-spacing:.15em}
 <p><b>V</b>第一人称 → 第三人称 → 俯视，驾驶时第一人称位于窗前</p>
 <p><b>G</b>切换俯瞰角度，上下拖动调整俯仰，滚轮拉近或拉远</p>
 <p><b>J</b>查看三章进度和四地回信</p>
-<p><b>C</b>生火后驾驶或离舵。老城住宅固定，靠近船舵自动回草坡</p>
+<p><b>C</b>生火后驾驶或离舵。老城和港湾的小屋固定，靠近船舵自动回草坡</p>
 <p><b>P</b>落脚放梯，或收梯启程</p>
 <p><b>E</b>放梯后走上平台，再按 E 开门。靠近船舵按 E 掌舵，拖动画面转向</p>
 <p><b>F</b>送信后在一层出口旁转动四色门盘，按 E 前往所选地区</p>
@@ -229,8 +238,35 @@ h2{margin:5px 0 20px;font:600 26px KaiTi,serif;letter-spacing:.15em}
 <div id="booknav"><button id="prev">‹ 上一页</button><span></span><button id="next">下一页 ›</button></div>
 </article></div><button id="shut" class="close" data-icon="x" title="合上书本"></button></section></div>
 </main>
-<div id="start"><b>风之草坡</b><span>风吹过原野，远处传来羊铃声…</span></div>
+<div id="start" role="status">
+  <svg viewBox="0 0 190 110" aria-hidden="true">
+    <circle cx="94" cy="57" r="48" fill="#528783" stroke="#ffe7ac" stroke-width=".8"/>
+    <circle cx="116" cy="42" r="16" fill="#ffe2a0"/>
+    <path fill="#8eb4a0" d="M46 64l23-26 35 34 20-16 15 16-17 19H61Z"/>
+    <path fill="#244b4e" d="M16 92q44-34 97-10 33-13 62 9-48-6-81 13-43-18-78-12"/>
+    <path fill="#ffe8b1" d="M77 86l6-36h22l6 38q-17-5-34-2"/>
+    <path fill="#9d5135" d="M76 51l18-17 18 17zM90 85V74a4 4 0 1 1 8 0v11zM92 58h4v6h-4z"/>
+    <g id="sails" fill="#ffdc90" stroke="#5c4030" stroke-width="1.4">
+      <path id="sail" d="M94 51V13h-9l4 25h5"/>
+      <use href="#sail" transform="rotate(90 94 51)"/><use href="#sail" transform="rotate(180 94 51)"/><use href="#sail" transform="rotate(270 94 51)"/>
+      <circle cx="94" cy="51" r="4"/>
+    </g>
+    <path fill="none" stroke="#ffe7ac" stroke-linecap="round" d="M17 94q35-13 77 2 42-17 79-4M21 44q5-2 8 3 2-6 8-6m110-15q4-1 7 3 2-5 7-6"/>
+  </svg>
+  <b>风之草坡</b><span>正在加载，请稍后…</span><i aria-hidden="true"></i>
+</div>
 <!--license-->
-<script>window.addEventListener('error',e=>{if(!window.ready)document.querySelector('#start span').textContent='加载失败，请使用支持 WebGL 2 的浏览器并开启硬件加速。'})</script>
-<script>/*app*/</script>
+<script>
+window.addEventListener('error',()=>{
+ if(window.ready)return
+ document.getElementById('start').classList.add('failed')
+ document.querySelector('#start span').textContent='加载失败，请使用支持 WebGL 2 的浏览器并开启硬件加速。'
+})
+</script>
+<script>
+function startGame(){/*app*/}
+// Paint the loader before Three.js starts building the scenes.
+if(location.hash==='#proof')startGame()
+else requestAnimationFrame(()=>requestAnimationFrame(startGame))
+</script>
 </body></html>

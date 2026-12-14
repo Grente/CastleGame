@@ -29,23 +29,34 @@ async function run(browser,phone){
   return b
  }
  const at=async id=>{let a=await tick();assert.equal(a.near,id,JSON.stringify(a))}
- const checkJournal=async()=>{
+ const hints=[/星石阵/,/木栈桥/,/面包工坊/,/起重吊塔/]
+ const titles=['七星之夜','湖上的翅膀','趁热送达','无人当班的船']
+ const checkJournal=async(count,stars=0)=>{
   await tick(.02,true)
-  const hiddenHints=/彩蛋|追踪|七星之夜|湖上的翅膀|趁热送达|无人当班的船/
-  assert.doesNotMatch(await p.locator('#quest').innerText(),hiddenHints)
+  assert.equal(await p.locator('#questTitle').textContent(),'三章完结 · 彩蛋 '+count+'/4')
+  assert.match(await p.locator('#questText').textContent(),count===4?/集齐/:hints[count])
+  assert.ok(await p.locator('#goalPoint').isHidden())
   if(phone)await p.tap('#quest');else await press('j')
   const page=p.locator('#questPage'),tabs=page.locator('nav button')
-  assert.deepEqual(await tabs.allTextContents(),['当前目标','四地回信 4/4'])
-  assert.doesNotMatch(await page.innerText(),hiddenHints)
-  await tabs.last()[phone?'tap':'click']()
+  assert.deepEqual(await tabs.allTextContents(),['当前目标','四地回信 4/4','彩蛋 '+count+'/4'])
+  await tabs.nth(1)[phone?'tap':'click']()
   assert.equal(await page.locator('#letters .found').count(),4)
-  assert.doesNotMatch(await page.innerText(),hiddenHints)
+  await tabs.last()[phone?'tap':'click']()
+  assert.equal(await page.locator('#letters .found').count(),count)
+  const rows=await page.locator('#letters li').allTextContents()
+  assert.equal(rows.length,4)
+  for(let i=0;i<4;i++){
+   assert.equal(rows[i].includes(titles[i]),i<count)
+   if(i>=count)assert.match(rows[i],hints[i])
+  }
+  if(!count)assert.ok(rows[0].includes('星石 '+stars+'/7'))
+  if(stars===3||count===4)await snap(count?'10-彩蛋集齐':'03a-彩蛋线索')
   await tabs.first()[phone?'tap':'click']()
  }
  await p.addInitScript(()=>{const key='meadow.fourLetters.v1';if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({step:7,mask:15,region:0,zone:'out',heard:true}))})
  await p.goto(file+'#proof')
  await walk(5,6);await walk(9,-27.4);await at('dog');await use();await tick(1.6);await snap('02-邮差的小狗');await use()
- await checkJournal()
+ await checkJournal(0)
  if(phone)await p.tap('#logClose');else await press('j')
  await walk(34,-10)
  for(let i=0;i<7;i++){
@@ -53,7 +64,11 @@ async function run(browser,phone){
   await walk(39+3.45*Math.sin(a),-13+3.45*Math.cos(a))
   await at('stone'+i);await use()
   assert.equal((await tick()).story.stars,(2<<i)-1)
-  if(i===2){await tick(.23);await snap('03-点亮星石')}
+  if(i===2){
+   await tick(.23);await snap('03-点亮星石')
+   await checkJournal(0,3)
+   if(phone)await p.tap('#logClose');else await press('j')
+  }
  }
  assert.equal((await tick()).story.scene,'星阵')
  await tick(3.02);await snap('04-七星之夜');await use()
@@ -62,10 +77,12 @@ async function run(browser,phone){
   await p.evaluate(i=>{const key='meadow.fourLetters.v1',s=JSON.parse(localStorage.getItem(key));s.region=i;localStorage.setItem(key,JSON.stringify(s))},i)
   await p.reload()
   assert.equal((await tick()).story.secrets,(1<<i)-1)
-  if(i===2){
+  await checkJournal(i)
+  if(phone)await p.tap('#logClose');else await press('j')
+  if(i===2||i===3){
    await press('c');await press('p')
    const locked=await tick(2.4,true)
-   assert.ok(locked.town&&!locked.driving&&locked.park===1&&locked.region===2)
+   assert.ok(locked.town&&!locked.driving&&locked.park===1&&locked.region===i)
    assert.ok(await p.locator('#pilot').isHidden()&&await p.locator('#park').isHidden())
   }
   for(const point of [null,[[3,18],[3,34]],[[-3,21],[-13,22.5],[-17.5,25.5]],[[-1.6,21],[0,23.75],[7,23.75]]][i])await walk(...point)
@@ -75,14 +92,14 @@ async function run(browser,phone){
   await tick(3.05);assert.equal((await tick()).story.secrets,(2<<i)-1)
   await snap([null,'06-湖上的翅膀','08-趁热送达','09-无人当班的船'][i]);await use()
  }
- await checkJournal()
+ await checkJournal(4)
  await p.locator('#endAgain')[phone?'tap':'click']()
  let a=await tick(3.76,true)
  assert.equal(a.story.scene,'bell');assert.equal(a.story.page,2)
  await tick(1.68);await snap('11-重看升旗');await use();await use()
  assert.equal((await tick()).story.complete,3)
  assert.deepEqual(errors,[])
- console.log('PASS',dir,'four hidden encounters, seven stones, journal without spoilers, town lock, replay, saves, no errors')
+ console.log('PASS',dir,'four encounters, seven stones, epilogue hints and progress, fixed houses, replay, saves, no errors')
  await p.close()
 }
 ;(async()=>{const b=await launchBrowser()

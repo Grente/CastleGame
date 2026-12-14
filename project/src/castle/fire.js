@@ -1,16 +1,84 @@
 import * as T from 'three'
-const {sin,cos,PI,max,min,abs,pow,sqrt}=Math,TAU=2*PI,cl=x=>min(1,max(0,x)),ease=x=>(x=cl(x))*x*(3-2*x)
+const {sin,cos,PI,max,min,pow,sqrt}=Math,TAU=2*PI,cl=x=>min(1,max(0,x)),ease=x=>(x=cl(x))*x*(3-2*x)
+
+// A single surface sweeps from the round coal bed into curling tongues.
+// Paint the face on the front of the volume so it stays attached in profile.
+function firelight(){
+ return new T.ShaderMaterial({
+  uniforms:{
+   time:{value:0},bite:{value:0},open:{value:0},blink:{value:0},
+   gaze:{value:new T.Vector2()},joy:{value:0}
+  },
+  vertexShader:`
+   uniform float time,bite;
+   varying vec3 point;
+   float plume(float u,float width){return exp(-u*u/(width*width));}
+   void main(){
+    float t=time*3.8;
+    float u=position.x/max(length(position.xy),.001);
+    float v=position.y;
+    float crown=plume(u+.08+.068*sin(t*.73),.215)*(.173+.026*sin(t*1.46));
+    crown+=plume(u-.56-.062*sin(t*1.23),.128)*(.088+.026*sin(t*1.7));
+    crown+=plume(u+.6+.051*cos(t*.92),.143)*(.105+.028*cos(t*1.52));
+    float lift=smoothstep(-.21,.67,v);
+    float eddy=.009*sin(13.*u+t)+.007*sin(23.*u-t*.76);
+    float y=.218*v+lift*(crown+eddy+.029*bite);
+    float sway=.044*sin(y*20.-t)+.021*cos(y*33.-t*1.1);
+    float edge=.009*sin(v*11.-t*1.64)+.008*sin(v*18.+t*1.08);
+    float x=position.x*(.278-.015*v+edge+.013*bite)+sway*smoothstep(.065,.387,y);
+    point=vec3(x,y,.195*position.z);
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(point,1.);
+   }`,
+  fragmentShader:`
+   uniform float time,open,blink,joy;
+   uniform vec2 gaze;
+   varying vec3 point;
+   float ink(float d){
+    float aa=max(.00065,.65*fwidth(d));
+    return 1.-smoothstep(-aa,aa,d);
+   }
+   void main(){
+    vec2 p=point.xy;
+    float t=time*3.;
+    float wash=.036*sin(45.*p.x+23.*p.y-t)+.026*cos(62.*p.y-t*1.63)*sin(37.*p.x-t);
+    float r=length((p-vec2(0.,.013))/vec2(.277,.231))+wash;
+    vec3 color=mix(vec3(1.,.965,.445),vec3(1.,.829,.124),smoothstep(.04,.54,r));
+    color=mix(color,vec3(1.,.467,.085),smoothstep(.4,.80,r));
+    color=mix(color,vec3(.941,.18,.083),smoothstep(.72,1.03,r));
+    color+=vec3(.033,.066,.024)*sin(t+28.*p.y+sin(36.*p.x))*.55;
+    color+=vec3(.039,.185,.056)*smoothstep(.2,.41,p.y);
+    if(point.z>0.){
+     vec3 outline=vec3(.296,.126,.076);
+     vec2 cheek=vec2(abs(p.x)-.154,p.y+.022);
+     color=mix(color,vec3(1.,.339,.178),(.56+.26*joy)*(1.-smoothstep(.13,1.,length(cheek/vec2(.043,.024)))));
+     vec2 eye=vec2(p.x-sign(p.x)*.101,p.y-.027);
+     float lid=max(blink,joy);
+     eye.y-=lid*(.009-.015*pow(min(1.,abs(eye.x)/.046),2.));
+     float iris=length(eye/vec2(.047,.048-.044*lid));
+     color=mix(color,outline,ink(iris-1.));
+     vec2 pupil=eye-gaze;
+     vec3 white=mix(vec3(1.,.997,.945),vec3(.165,.066,.046),ink(length(pupil)-.017));
+     white=mix(white,vec3(1.),ink(length(pupil-vec2(-.005,.006))-.0047));
+     color=mix(color,white,ink(iris-.906)*(1.-smoothstep(.58,.92,lid)));
+     vec2 lip=vec2(p.x,p.y+.043);
+     lip.y-=(1.-open)*.012*pow(min(1.,abs(lip.x)/.036),2.);
+     float mouth=length(lip/vec2(.032+.048*open+.012*joy,.004+.063*open+.005*joy));
+     vec3 inside=mix(vec3(.335,.081,.054),vec3(1.,.437,.324),ink(length(lip-vec2(0.,-.049))-.035)*open);
+     color=mix(color,inside,ink(mouth-1.));
+    }
+    gl_FragColor=vec4(color,1.);
+   }`
+ })
+}
+
 export function ember(root,offset){
  let seed=65,rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
- const group=(o)=>{let g=new T.Group;o.add(g);return g},s=group(root),cat=group(s),face=group(cat)
- s.position.set(...offset);face.position.y=.237
+ const group=(o)=>{let g=new T.Group;o.add(g);return g},s=group(root),spirit=group(s)
+ s.position.set(...offset)
  function make(o,geo,col,x=0,y=0,z=0){
  let mat=col.isMaterial?col:new T.MeshBasicMaterial({color:col,side:T.DoubleSide})
  let b=new T.Mesh(geo,mat);b.position.set(x,y,z);o.add(b);return b
  }
- let sp=new T.SphereGeometry(1,24,16)
- function oval(o,col,x,y,z,w,h=w,d=w){let b=make(o,sp,col,x,y,z);b.scale.set(w,h,d);return b}
- function stroke(o,col,r,...pts){return make(o,new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(v=>new T.Vector3(...v))),18,r,6),col)}
  function glow(o,col,rad){
  let c=document.createElement('canvas');c.width=c.height=128;let g=c.getContext('2d'),gd=g.createRadialGradient(64,64,0,64,64,64)
  for(let [k,v] of [[0,1],[.27,.66],[.64,.13],[1,0]])gd.addColorStop(k,'rgba(255,255,255,'+v+')')
@@ -18,53 +86,12 @@ export function ember(root,offset){
  let a=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),color:col,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));o.add(a);a.scale.set(rad,rad,1);return a
  }
  let aura=glow(s,0xff4b04,1.68);aura.position.set(0,.295,-.098)
- let outer=glow(s,0xff8d18,1.24);outer.position.set(0,.133,.169);outer.material.opacity=.24
- // dynamically swept flame volumes, each ring keeps a separate phase
- let tails=[]
- function tongue(x,z,w,h,dx,f,inner){
- let g=new T.SphereGeometry(1,14,22),p=g.attributes.position,col=[]
- for(let i=0;i<p.count;i++){
- let u=1-Math.floor(i/15)/22,c=new T.Color(inner?0xfffbae:0xffe144).lerp(new T.Color(inner?0xffa51f:0xff5514),ease(u*1.85)).lerp(new T.Color(inner?0xff7119:0xea2520),u*u)
- col.push(...c.toArray())
- }
- g.setAttribute('color',new T.Float32BufferAttribute(col,3))
- let obj=make(cat,g,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}),x,.036,z);obj.frustumCulled=false
- tails.push((t,bite)=>{
- let tt=t*(6.1+1.5*sin(f))+f,yt=h*(1+.077*sin(tt*1.43)+.053*sin(tt*.66)+.084*bite)
- for(let j=0;j<=22;j++){
- let u=1-j/22,r=w*pow(max(.000001,sin(PI*pow(u,.631))),.66)*(1-.56*u)
- let a=u*u*(dx+.048*sin(tt-6*u)+.023*sin(tt*1.83+u*8)),b=.023*u*sin(u*8-tt*1.07)
- for(let k=0;k<=14;k++){let v=k*TAU/14;p.setXYZ(j*15+k,a-r*cos(v),u*yt,b+r*sin(v)*.652)}
- }p.needsUpdate=true
- })
- }
- for(let j=0;j<13;j++){
- let a=TAU*j/13; tongue(.19*cos(a),.091*sin(a)-.056,.106,.306+rnd()*.308,.151*cos(a),j*2.7,false)
- }
- tongue(0,-.07,.215,.592,.022,3,false)
- for(let a of [-1,1])tongue(a*.139,.047,.115,.513,a*.069,3.4+a,true)
- tongue(0,.05,.202,.365,0,5,true)
- let mat=new T.ShaderMaterial({vertexShader:`varying vec3 n;void main(){n=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`varying vec3 n;void main(){float l=clamp(.65*n.y+.48-.19*n.z,0.,1.);vec3 c=mix(vec3(1.,.998,.65),vec3(1.,.548,.078),l);c=mix(c,vec3(1.,.41,.038),.73*smoothstep(.66,.94,abs(n.x)));gl_FragColor=vec4(c,1.);}`})
- oval(face,mat,0,-.018,.096,.199,.188,.119)
- let eyes=[],pupils=[],mouth=group(face);mouth.position.set(0,-.052,.218)
- oval(mouth,0x691a1a,0,0,0,.053,.052,.009)
- oval(mouth,0xfd7353,0,-.022,.005,.034,.023,.007)
- let smile=group(face)
- for(let a of [-1,1]){
- let e=group(face);e.position.set(.078*a,.026,.202);eyes.push(e)
- oval(e,0x743018,0,.003,-.001,.041,.049,.011)
- oval(e,0xfff9da,0,0,0,.038,.045,.012)
- let iris=group(e);pupils.push(iris)
- oval(iris,0x462023,0,0,.011,.024,.032,.008)
- oval(iris,0xb15f19,0,-.017,.017,.015,.011,.002)
- oval(iris,0xfffdea,-.007,.012,.018,.009)
- oval(iris,0xfffdea,.009,.004,.018,.0037)
- oval(face,0xff8154,.132*a,-.012,.185,.032,.013,.007)
- stroke(smile,0x7e311d,.0036,[0,-.033,.22],[a*.023,-.043,.22],[a*.04,-.032,.213])
- for(let k=0;k<2;k++)stroke(face,0xffef9b,.0032,[a*.134,-.031-k*.013,.187],[a*.186,-.024-k*.026,.174],[a*.213,-.02-k*.033,.149])
- let tooth=make(mouth,new T.ConeGeometry(.008,.017,7),0xfff2c8,a*.026,.03,.009);tooth.rotation.z=PI
- }
- oval(face,0x97361b,0,-.017,.218,.012,.008,.005)
+ let outer=glow(s,0xff8d18,1.24);outer.position.set(0,.133,-.081);outer.material.opacity=.24
+ const flame=firelight(),uniforms=flame.uniforms
+ const surface=new T.SphereGeometry(1,152,48).rotateX(PI/2)
+ make(spirit,surface,flame)
+ const mouth=group(spirit),anchor=new T.Vector3()
+ mouth.position.set(0,-.043,.19)
  let shell=group(s),wood=group(s)
  let geo=new T.SphereGeometry(.101,48,16,0,TAU,1.52,PI-1.52),p=geo.attributes.position
  for(let j=0;j<49;j++){let h=.03*rnd()-.018;p.setY(j,j==48?p.getY(0):h)}
@@ -77,23 +104,57 @@ export function ember(root,offset){
  }
  rim.setAttribute('position',new T.Float32BufferAttribute(rp,3))
  let idx=[];for(let j=0;j<96;j+=2)idx.push(j,j+1,j+2,j+1,j+3,j+2);rim.setIndex(idx);make(shell,rim,0xfffde8)
- let bark=group(wood)
- function stick(o,x,y,z,r,end,col){
- let g=make(o,new T.CylinderGeometry(r,r,end,9),col,x,y,z);g.rotation.z=-PI/2;return g
+ // Merge the bark strips and growth rings in log space, so a single
+ // charcoal front can progress from the bitten end through the grain.
+ const pieces=[],shades=[]
+ function stick(x,y,z,r,end,col){
+  const g=new T.CylinderGeometry(r,r,end,9).rotateZ(-PI/2).translate(x,y,z)
+  const p=g.attributes.position,c=new T.Color(col)
+  for(const i of g.index.array){
+   pieces.push(p.getX(i),p.getY(i),p.getZ(i))
+   shades.push(c.r,c.g,c.b)
+  }
  }
- stick(bark,.5,0,0,.069,1,0xbd6835)
+ stick(.5,0,0,.069,1,0xbd6835)
  for(let j=0;j<18;j++){
- let a=j*TAU/18
- let col=[0x642717,0x7a391e,0x9e5226,0x54251c,0x884326,0xdb8a4b][j%6]
- stick(bark,.5,.058*sin(a),.058*cos(a),.013+rnd()*.009,.97+.06*rnd(),j>5&&j<10?0xdf9649:col)
+  let a=j*TAU/18
+  let col=[0x642717,0x7a391e,0x9e5226,0x54251c,0x884326,0xdb8a4b][j%6]
+  stick(.5,.058*sin(a),.058*cos(a),.013+rnd()*.009,.97+.06*rnd(),j>5&&j<10?0xdf9649:col)
  }
- for(let j=0;j<8;j++)stick(bark,1.016+j*.0004,0,0,.067-j*.008,.008,j%2?0xebac63:0xc7853e)
- let char=group(wood);for(let j=0;j<14;j++)oval(char,j%2?0xff4211:0xffae16,-.01+rnd()*.06,.067*sin(j*TAU/14),.067*cos(j*TAU/14),.033,.022,.021)
+ for(let j=0;j<8;j++)stick(1.016+j*.0004,0,0,.067-j*.008,.008,j%2?0xebac63:0xc7853e)
+ const timber=new T.BufferGeometry()
+ timber.setAttribute('position',new T.Float32BufferAttribute(pieces,3))
+ timber.setAttribute('color',new T.Float32BufferAttribute(shades,3))
+ const scorch={value:0}
+ const bark=make(wood,timber,new T.ShaderMaterial({
+  vertexColors:true,uniforms:{scorch},
+  vertexShader:`
+   varying vec3 grain,point;
+   void main(){
+    point=position;grain=color;
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+   }`,
+  fragmentShader:`
+   varying vec3 grain,point;
+   uniform float scorch;
+   void main(){
+    float line=point.x+.043*sin(93.*point.y+12.*point.x)+.065*sin(149.*point.z);
+    float black=1.-smoothstep(scorch-.26,scorch+.13,line);
+    vec3 ash=vec3(.004,.003,.002)+.031*grain;
+    gl_FragColor=vec4(mix(grain,ash,black),1.);
+    #include <colorspace_fragment>
+   }`
+ }))
+ const spark=new T.SphereGeometry(1,8,8),tip=spark.attributes.position
+ for(let i=0;i<tip.count;i++){
+  const y=tip.getY(i)
+  tip.setX(i,tip.getX(i)*(1-.53*y)+.53*y*y)
+ }
  let starGeo=new T.BufferGeometry(),st=[],colors=[],phase=[],flakes=[]
  for(let i=0;i<93;i++){
  phase.push([rnd(),rnd(),rnd(),rnd()])
  st.push(0,0,0);colors.push(1,.6+.4*rnd(),.15+rnd()*.34)
- if(i<12)flakes.push(oval(s,i%2?0xfe4613:0xff8e1c,0,0,0,.009,.026,.006))
+ if(i<12)flakes.push(make(s,spark,i%2?0xf04019:0xff9921))
  }
  starGeo.setAttribute('position',new T.Float32BufferAttribute(st,3));starGeo.setAttribute('color',new T.Float32BufferAttribute(colors,3))
  let stars=new T.Points(starGeo,new T.PointsMaterial({size:.008,vertexColors:true,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));s.add(stars);stars.frustumCulled=false
@@ -105,13 +166,17 @@ export function ember(root,offset){
  let chomp=egg?max(0,sin((e-1.97)*11))*ease((e-1.91)*10)*(1-ease((e-2.9)*8)):log?pow(.5-.5*cos((e-1.03)*TAU/.604),2)*ease((e-.98)*7)*(1-ease((e-3.98)*7)):0
  let wide=egg?ease((e-1)*1.54)*(1-ease((e-2)*5)):log?ease((e-.38)*1.8)*(1-ease((e-4)*3)):0
  let open=max(0,.97*wide*(1-.84*chomp)+.31*chomp)
- cat.position.y=.011*sin(t*4.2)+.044*wide-.032*chomp
- cat.scale.y=1+.027*sin(t*6.1)-.05*chomp
- face.rotation.z=.03*sin(t*2.67)+(egg?-.12:log?.083:0)*wide
- mouth.scale.set(.63+.61*open,.16+1.04*open,1);mouth.visible=!!kind&&open>.045;smile.visible=!mouth.visible
- let blink=pow(max(0,cos(t*1.93)),126)
- s.updateWorldMatrix(true,true)
- let anchor=s.worldToLocal(mouth.getWorldPosition(new T.Vector3()))
+ const finished=kind?ease((e-(egg?2.82:3.98))*7)*(1-ease((e-(egg?3.26:4.48))*5)):0
+ const tilt=.049*sin(t*2.17)+.039*sin(t*1.31)
+ spirit.position.set(.009*sin(t*2),.23+.009*sin(t*4.2)+.022*wide-.019*chomp+.012*finished,0)
+ spirit.scale.y=1+.025*sin(t*5.1)-.044*chomp
+ spirit.rotation.z=tilt+(egg?-.14:log?.102:0)*wide
+ uniforms.time.value=t
+ uniforms.open.value=open
+ uniforms.bite.value=chomp
+ uniforms.blink.value=max(chomp,pow(max(0,cos(t*1.87+1.12*sin(t))),110))
+ uniforms.joy.value=finished
+ s.worldToLocal(mouth.getWorldPosition(anchor))
  if(egg){
  let u=1-ease(e/2.07)
  shell.position.copy(anchor).add(new T.Vector3(-.56*u,.64*sqrt(u)+.023,.045))
@@ -120,33 +185,31 @@ export function ember(root,offset){
  }
  if(log){
  let u=1-ease(e/1.15)
- wood.position.copy(anchor).add(new T.Vector3(.537*u,-.328*u,.026+.14*u))
- wood.rotation.set(.22*t,-.34,-.386-.17*u+.044*sin(e*6))
+ // Keep the log in front of the woodpile until it reaches the mouth.
+ wood.position.copy(anchor).add(new T.Vector3(.537*u,-.328*u,.026+.24*ease(4*u)))
+ wood.rotation.set(.22*e,-.54,-.386-.17*u+.044*sin(e*6),'ZYX')
  let size=cl(1-(e-1.05)/3.09+.028*sin((e-1.05)*TAU/.604))
- bark.scale.x=.707*size;wood.scale.setScalar(.92*(1-ease((e-3.84)*4.14)));char.visible=e>.888
+ bark.scale.x=.707*size;wood.scale.setScalar(.92*(1-ease((e-3.84)*4.14)))
+ scorch.value=-.24+1.63*ease((e-.64)/3.17)
  }
- for(let i=0;i<2;i++){
- let dest=egg?shell.position:wood.position
- let focus=kind?(egg?1-ease((e-2)*3):1-ease((e-3.77)*2)):0
- pupils[i].position.set(focus*cl(abs(dest.x)*2.54)*.012*Math.sign(dest.x)-.004*(2*i-1),focus*(egg?.012:-.009),0)
- eyes[i].scale.y=1-.93*max(chomp,blink*.96)
- }
+ const focus=egg?1-ease((e-2)*3):log?1-ease((e-3.77)*2):0
+ const glance=ease(sin(t*1.13)*4-2)*sin(t*.85)
+ uniforms.gaze.value.set(.013*(focus*(egg?-1:1)+(1-focus)*glance),.004+.008*sin(t*1.68)*(1-focus)+focus*(egg?.011:-.016))
  for(let i=0;i<crumbs.length;i++){
- let a=crumbs[i],f=phase[i],u=egg?e-2.117-f[3]*.423:((e-1.2-f[3]*.22)%.604)
- a.visible=!!kind&&u>0&&u<.594&&(egg||e<4.33)
+ let a=crumbs[i],f=phase[i],u=e-2.117-f[3]*.423
+ a.visible=egg&&u>0&&u<.594
  if(!a.visible)continue
- a.material.color.setHex(egg?0xffefd0:i%2?0xff4513:0xffbb46)
- a.position.copy(anchor);a.position.x+=u*(f[0]-.45)*(egg?1.2:2.08);a.position.y+=u*(f[1]*.97+.12)-2*u*u;a.position.z+=.05+u*f[2]*.27
+ a.position.copy(anchor);a.position.x+=u*(f[0]-.45)*1.2;a.position.y+=u*(f[1]*.97+.12)-2*u*u;a.position.z+=.05+u*f[2]*.27
  a.rotation.set(6*u,31*u,21*u)
- a.scale.set(.7,1.3,.24).multiplyScalar((1-u/.6)*(egg?1:1.04))
+ a.scale.set(.7,1.3,.24).multiplyScalar(1-u/.6)
  }
  let pp=starGeo.attributes.position
  for(let i=0;i<phase.length;i++){
  let [a,b,c,d]=phase[i],u=(a+t*(.3+b*.56))%1,x=(c-.5)*.72+u*.088*sin(d*15+u*4),y=.056+u*(.5+d*.77),z=b*.33-.238
  pp.setXYZ(i,x,y,z)
- if(i<12){let f=flakes[i];f.position.set(x,y*.82,z);f.rotation.set(u*11,b*6+u*5,sin(14*u+a*11));f.scale.set(.012,.037,.006).multiplyScalar(max(0,sin(u*PI))**3)}
+ if(i<12){let f=flakes[i];f.position.set(x,y*.82,z);f.rotation.z=.43*sin(14*u+a*11);f.scale.set(.012,.027,.006).multiplyScalar(max(0,sin(u*PI))**3)}
  }
- pp.needsUpdate=true;for(let fn of tails)fn(t,chomp);aura.material.opacity=.64+.076*sin(13.4*t)+.2*chomp
+ pp.needsUpdate=true;aura.material.opacity=.51+.076*sin(13.4*t)+.16*chomp
  }
 }
 

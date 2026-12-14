@@ -12,7 +12,7 @@ const text={book:'翻阅手记',exit:'开门出去',stairs:'推门',back:'下楼
 const turn=(a,b)=>atan2(sin(b-a),cos(b-a))
 const damp=(dt,rate)=>1-Math.exp(-dt*rate)
 
-export function journey(rooms,tip,lens){
+export function journey(rooms,tip,lens,cue=()=>{}){
  // The first-person camera is the only navigation reference. Third person
  // draws from a boom behind it. Neither has a character or collision capsule.
  const eye=lens.position
@@ -23,7 +23,8 @@ export function journey(rooms,tip,lens){
   return [false,false,false]
  })
  const g={lens,c,zone:'out',region:0,dest:0,driving:false,cockpit:false,atHelm:false,hatch:0,parked:false,park:0,open:0,view:0,angle:0,pitch:0,zoom:1,modal:'',fade:0,trans:null,book:0,stairs:0,
-  get town(){return this.region===2},get marks(){return marks[this.region]},get area(){return regions[this.region]}}
+  // Both the town and the harbor use a fixed townhouse and the same red door.
+  get town(){return this.region===2||this.region===3},get marks(){return marks[this.region]},get area(){return regions[this.region]}}
  const plot=g.story=story(g,tip)
  function travelTo(i){
   if(i===g.region)return
@@ -104,6 +105,7 @@ export function journey(rooms,tip,lens){
  function transact(id,duration,move,after,apply=0.68){
   const through=['door','exit','stairs','back','bridge','salon'].includes(id)
   g.trans={id,duration,move,after,apply,t:0,done:false,through};c.speed=c.pace=c.steering=0
+  if(through||id==='drive'||id==='release'||id==='post')cue(id)
  }
  function arrive(zone,[x,z],a=0){
   if(g.driving)g.view=footView
@@ -113,7 +115,7 @@ export function journey(rooms,tip,lens){
  }
  function drive(inCab=false){
   if(!plot.warm){plot.cold();return}
-  if(g.town){tip('老城小屋不能驾驶。靠近船舵即可回到草坡。');return}
+  if(g.town){tip('小屋不能驾驶。进屋走近船舵即可回到草坡。',g.area.name);return}
   footView=g.view
   g.view=inCab?1:g.view
   g.zone='out';g.parked=false;g.driving=true;g.atHelm=inCab;g.cockpit=g.view===1;orient(c.face)
@@ -130,18 +132,19 @@ export function journey(rooms,tip,lens){
    else tip('靠近船舵再按 E')
    return
   }
-  if(!g.driving){drive();return}
+  if(!g.driving){drive();if(g.driving)cue('drive');return}
   if(g.atHelm||g.cockpit){
    transact('release',.86,null,()=>{
     g.parked=true
     arrive('bridge',rooms.bridge.points[0].stand)
     tip('已离舵')
    },.55)
-  }else{arrive('out',world(1.42,7.4),c.face);tip('自由漫游')}
+  }else{arrive('out',world(1.42,7.4),c.face);cue('release');tip('自由漫游')}
  }
  function park(){
   if(g.town)return
   g.parked=!g.parked
+  cue(g.parked?'lower':'raise')
   if(g.driving&&g.parked){
    transact('park',1.59,null,()=>{arrive('out',world(1.42,7.35),c.face);tip('沿楼梯走到红门前','城堡已停驻')},.81)
   }else if(!plot.warm)tip(g.parked?'楼梯放下后，走到红门前':'锅炉还冷着，先进屋生火。',g.parked?'城堡停驻':'楼梯已收起')
@@ -161,11 +164,16 @@ export function journey(rooms,tip,lens){
   if(id==='exit'&&!plot.canTravel)g.dest=g.region
   if(id==='land'){park();return}
   if(id==='approach'){tip(a.label,'红门在楼梯尽头',2.6);return}
-  if(plot.act(id))return
+  if(plot.act(id)){
+    if(plot.scene)cue(plot.scene)
+    else if(id.startsWith('stone'))cue('stone',Number(id.slice(5)))
+    return
+  }
   const {sites}=g.area
   if(id==='site'){
     if(g.marks[a.i]){tip('已收录 · '+sites[a.i].name);return}
     g.marks[a.i]=true
+    cue('stamp')
     try{localStorage.setItem(markKey(g.region),JSON.stringify(g.marks))}catch{}
     tip(g.marks.every(Boolean)?'三枚印记已集齐 · 回屋翻开手记吧':'获得「'+sites[a.i].name+'」印记 · '+g.marks.filter(Boolean).length+' / 3')
     return
@@ -208,14 +216,14 @@ export function journey(rooms,tip,lens){
    },()=>{
     if(enter){
      arrive('bridge',rooms.bridge.spawn)
-     if(g.town)tip('走近船舵，自动回到风之草坡','钟楼老城',2.8)
+     if(g.town)tip('走近船舵，自动回到风之草坡',g.area.name,2.8)
     }else arrive('hall',rooms.hall.points.find(q=>q.id==='bridge').stand,PI/2)
    })
   }
   if(id==='drive'&&g.town)return
   if(id==='drive'&&!plot.warm){plot.cold();return}
   if(id==='drive')transact(id,.94,null,()=>drive(true),.54)
-  if(id==='fire'||id==='book')g.modal=id
+  if(id==='fire'||id==='book'){g.modal=id;cue(id)}
  }
  // Keep the landing and extended stairs clear even when the driver turns.
  function canPark(x,z){
@@ -329,6 +337,7 @@ export function journey(rooms,tip,lens){
     const wheel=rooms.bridge.points.find(p=>p.id==='drive')
     if(hypot(eye.x-wheel.x,eye.z-wheel.z)<=wheel.r+.04){
      travelTo(0);g.dest=0;g.parked=true;g.park=1
+     cue('exit')
      plot.arrive()
      const mission=plot.s.step===6&&plot.s.ribbon
      tip(mission?'城堡已停稳，钟在船舵左侧':matchMedia('(pointer: coarse)').matches?'城堡已停稳，轻触画面掌舵':'城堡已停稳，按 E 掌舵','风之草坡',2.3)

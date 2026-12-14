@@ -104,7 +104,7 @@ async function run(browser,phone){
  const undo={w:'s',s:'w',d:'a',a:'d'}
  for(const [i,a,t,b,d] of routes){
   await exit(i)
-  if(i===2)await test({town:true,driving:false})
+  if(i===2||i===3)await test({town:true,driving:false,near:'door'})
   await move(a,t);await move(b,d);await test({near:'lamp'})
   await tick(.21,true);await use(.01,true);await tick(1.46);await test({scene:'lamp',page:1,mask:2**(i+1)-1})
   await snap(['07-草坡回信','09-湖畔回信','10-钟楼回信','11-港口回信'][i]);await done()
@@ -128,14 +128,17 @@ async function run(browser,phone){
  await test({near:'ribbon'});await use(1.4);await snap('14a-蓝缎带');await done()
  await move('s',1.4);await test({near:'back'});await use(1.65);await test({where:'hall'})
  await move('w',2.67);await test({near:'bridge'});await use(1.69)
- await move('w',.8);await test({near:'bell'});await tick(2.1,true);await use(.01,true);await tick(.79)
+ await test({region:3,dest:3,town:true,where:'bridge'})
+ await move('w',.8);await test({region:0,dest:0,town:false,park:1,driving:false,near:'bell'});await tick(2.1,true);await use(.01,true);await tick(.79)
  await test({step:7,scene:'bell'});await snap('15-停战钟');await use(.01,true);await tick(3.5);await snap('16-战争结束');await tick(2.1);await snap('16a-鸽群');await done()
  await tick(.02,true);await tick(.85);await snap('16b-三章完成')
  await press('j');await snap('16c-完整旅程');assert.equal(await p.locator('.leafRow.done').count(),3)
  if(phone)await p.tap('#logClose');else await press('Escape')
  await test({near:'drive'});await use(1.6,true);await test({cockpit:true,driving:true})
  await move('w',.59);await press('p');await tick(1.93);await test({where:'out',driving:false,step:7})
- await p.reload();await test({step:7,mask:15,region:3,heat:1,where:'out'});await tick(1.4);await snap('17-和平的港口')
+ await p.reload();await test({step:7,mask:15,region:0,heat:1,where:'out'})
+ await enter();await move('a',1.1);await move('s',.587);await exit(3)
+ await tick(1.4);await snap('17-和平的港口')
  await move('d',3.67);await move('w',3.0);await press('v');await tick(.91);await press('v');await tick(.91)
  if(phone){await finger('touchStart',169,410);await finger('touchMove',266,357);await finger('touchEnd')}
  else{await p.mouse.move(601,405);await p.mouse.down();await p.mouse.move(698,352);await p.mouse.up()}

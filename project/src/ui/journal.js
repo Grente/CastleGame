@@ -1,3 +1,4 @@
+import {signal} from '../audio/music.js'
 const {min}=Math
 const drawings=[
  '<path d="M39 134v-16h74v16M75 32v84M75 42l38 50H75M70 55l-29 45h29M22 139h105M51 64q-25-9-30 8M105 48q25-7 26 6"/>',
@@ -50,7 +51,11 @@ export function journal(game){
    el('prev').disabled=i===0;el('next').disabled=i===3
    el('leaf').classList.remove('turn');void el('leaf').offsetWidth;el('leaf').classList.add('turn')
  }
- function advance(d){i=Math.max(0,min(3,i+d));show()}
+ function advance(d){
+  const next=Math.max(0,min(3,i+d))
+  if(next===i)return
+  i=next;signal('page');show()
+ }
  el('prev').onclick=()=>advance(-1);el('next').onclick=()=>advance(1)
  return {advance,open(){i=0;show()}}
 }

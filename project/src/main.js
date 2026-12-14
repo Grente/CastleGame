@@ -13,7 +13,7 @@ import {bridge} from './castle/bridge.js'
 import {helm} from './castle/helm.js'
 import {walkSpace} from './castle/interior.js'
 import {panes,outsideView} from './core/windows.js'
-import {music,signal} from './audio/music.js'
+import {music,signal,tracks,currentTrack} from './audio/music.js'
 import {stage} from './story/post-office.js'
 import {storyUI} from './ui/story-ui.js'
 import {beacons,bellFlight} from './story/beacons.js'
@@ -76,7 +76,7 @@ function tip(s,title='',duration=2.6){
  root.lastElementChild.textContent=s
  root.classList.add('shown');tipEnd=now+duration;tipAt=g.nearby()?.id||''
 }
-const g=journey({hall:lounge.walk,bed:suite.walk,bridge:walkSpace('bridge')},tip,cam.clone()),{c}=g
+const g=journey({hall:lounge.walk,bed:suite.walk,bridge:walkSpace('bridge')},tip,cam.clone(),signal),{c}=g
 const plot=g.story,quest=storyUI(g,command),events=stage(out,inn,loft,cab,g)
 const settings=settingsPanel(g,svg,command)
 const rigView=cameras(g,cam,lounge.views.fire),eye=g.lens.position
@@ -178,7 +178,12 @@ function command(k){
    return
   }
   if(g.modal==='talk'){
-   if(['e','escape','enter','space'].includes(k)){const scene=plot.scene;plot.advance(k==='escape');if(scene!==plot.scene&&plot.scene)signal(plot.scene);refresh()}
+   if(['e','escape','enter','space'].includes(k)){
+    const scene=plot.scene
+    plot.advance(k==='escape')
+    if(plot.scene&&scene!=='bell')signal(scene===plot.scene?'page':plot.scene)
+    refresh()
+   }
    return
   }
   if(g.modal==='story'){
@@ -201,14 +206,14 @@ function command(k){
  }
  lastTouch=now
  if(k==='escape'||k==='settings'){g.modal='settings';resetMove();refresh();return}
- if(k==='j'){g.modal='story';resetMove();refresh();return}
+ if(k==='j'){g.modal='story';signal('book');resetMove();refresh();return}
  if(k==='m'){
-  g.modal='atlas';resetMove();refresh();compass.open();return
+  g.modal='atlas';signal('map');resetMove();refresh();compass.open();return
  }
  if(k==='f'){
   if(!plot.warm)plot.cold()
   else if(!plot.canTravel)tip('把红蜡封的信交给北坡邮站的阿榛。','还缺门盘的钥匙')
-  else if(g.nearby()?.id==='exit'){g.modal='dial';dial.select(g.dest)}
+  else if(g.nearby()?.id==='exit'){g.modal='dial';dial.select(g.dest);signal('dial')}
   else tip('走近一层的红门，再转动门旁的四色转盘')
  }else if(k==='v'||k==='g'){
   const next=k==='g'?(g.view===2?0:2):[2,0,1][g.view]
@@ -217,7 +222,7 @@ function command(k){
   else rigView.overview()
  }else if(k==='c')g.pilot()
  else if(k==='p')g.parkAction()
- else if(k==='e'){hideTip();const stars=plot.s.stars;g.use();if(plot.scene)signal(plot.scene);else if(stars!==plot.s.stars)signal('stone')}
+ else if(k==='e'){hideTip();g.use()}
  else if(k==='?'||k==='h')g.modal='help'
  else return
  if(k!=='v'&&k!=='g')resetMove()
@@ -251,9 +256,13 @@ document.addEventListener('click',e=>{
 },true)
 $('help').querySelector('button').onclick=close
 for(let id of ['book','help'])$(id).onclick=e=>{if(e.target===$(id))close()}
-$('feed').onclick=()=>{$('food').hidden=!$('food').hidden}
+$('feed').onclick=()=>{
+ $('food').hidden=!$('food').hidden
+ if(!$('food').hidden)signal('feed')
+}
 for(let kind of ['egg','log'])$(kind).onclick=()=>{
  if(g.modal!=='fire'||meal)return
+ signal(kind)
  $('food').hidden=true;meal={kind,start:now+(proof?0:min(.3,(performance.now()-clock)/1000)),duration:kind==='egg'?3.5:4.7}
  $('during').firstElementChild.textContent=kind==='egg'?'嚼蛋壳…':'啃木柴…';refresh()
 }
@@ -266,8 +275,8 @@ weatherBtns.forEach((b,i)=>b.onclick=()=>{
 $('music').onclick=()=>{
  try{
  let on=music();$('music').classList.toggle('on',on);$('music').setAttribute('aria-pressed',String(on))
- $('music').title=on?'静音':'开启音乐';$('music').setAttribute('aria-label',$('music').title)
- tip(on?'南风小圆舞曲  ·  3/4':'音乐已静音')
+ $('music').title=on?'关闭背景音乐':'开启背景音乐';$('music').setAttribute('aria-label',$('music').title)
+ tip(on?tracks[currentTrack()]+(currentTrack()===0?'  ·  钢琴改编':'  ·  3/4'):'背景音乐已关闭')
  }catch{tip('当前浏览器无法播放音乐')}
 }
 if(!document.fullscreenEnabled)$('screen').hidden=true
@@ -380,7 +389,7 @@ function paint(zone,lens,preview){
  if(outside){
   rig.position.set(c.x,c.y,c.z);rig.rotation.y=c.face
   machine.visible=!g.town;residence.visible=g.town
-  if(g.town)home.update(now,night,open,plot.heat)
+  if(g.town)home.update(now,night,open,plot.heat,g.region===3)
   else house.update(now,night,open,smooth(g.park),c.stride,c.speed,c.dx,c.dz,g.ground,plot.heat)
  }else if(scene===inn){
   lounge.update(now,night,open,g.book,preview?0:g.stairs,hatch,plot.heat,plot.s.step>=2)
@@ -478,4 +487,9 @@ if(proof){
   frame(seconds,paint)
  }
  window.inspect=()=>({story:{...plot.s,chapter:plot.chapter+1,heat:plot.heat,page:plot.pageNo,scene:plot.scene,age:plot.sceneAge,complete:plot.completed,goal:plot.goal()?.task},where:g.zone,town:g.town,fade:g.fade,portal:passage.destination,cockpit:g.cockpit,windowEye:windowCamera?.position.toArray(),region:g.region,dest:g.dest,door:g.open,modal:g.modal,transition:g.trans?.id,driving:g.driving,park:g.park,near:g.nearby()?.id,view:g.view,angle:g.angle,origin:eye.toArray(),pitch:rigView.tilt,blend:rigView.blend,fov:cam.fov,orientation:cam.quaternion.toArray(),castle:c,meal:meal?.kind,marks:g.marks,weather,zoom:g.zoom,cam:cam.position.toArray(),tri:r.info.render.triangles})
-}else requestAnimationFrame(()=>{$('start').style.opacity=0;clock=performance.now();requestAnimationFrame(live)})
+}else requestAnimationFrame(()=>{
+ const loader=$('start')
+ loader.addEventListener('transitionend',()=>{loader.hidden=true},{once:true})
+ loader.style.opacity=0
+ clock=performance.now();requestAnimationFrame(live)
+})

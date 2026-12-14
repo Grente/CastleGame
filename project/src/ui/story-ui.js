@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {chaptersUI} from './chapters.js'
 import {chapterNo,chapters} from '../story/story.js'
+import {bits,secrets} from '../story/errands.js'
 const $=id=>document.getElementById(id)
 const icons={
  lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
@@ -117,15 +118,23 @@ export function storyUI(g,command){
   }
  }
  function draw(cam){
-  const goal=plot.goal(),tag=[goal?.task,s.step,s.mask,g.driving,s.post,s.bound,s.ribbon].join()
+  const goal=plot.goal(),tag=[goal?.task,s.step,s.mask,g.driving,s.post,s.bound,s.ribbon,s.secrets,g.region,g.zone].join()
   const marker=$('goalPoint')
   marker.hidden=true
   if(tag!==last){
    last=tag
    const chapter=plot.chapter
-   $('questIcon').innerHTML=icon(plot.peace?'feather':titles[chapter])
-   $('questTitle').textContent=plot.peace?'三章完结':chapterNo[chapter]+' · '+chapters[chapter]+(chapter===1?'　'+plot.count+'/4':'')
-   $('questText').textContent=goal?.task||'自由探索 · 查看四地回信'
+   if(plot.peace){
+    const count=bits(s.secrets),local=g.zone==='out'&&!(s.secrets&(1<<g.region))
+    $('questIcon').innerHTML=icon('star')
+    $('questTitle').textContent='三章完结 · 彩蛋 '+count+'/'+secrets.length
+    $('questText').textContent=count===secrets.length?'四地彩蛋已集齐':local?secrets[g.region].hint:'翻开手记，看看四地的线索'
+    $('quest').title='查看彩蛋线索与回信（J）'
+   }else{
+    $('questIcon').innerHTML=icon(titles[chapter])
+    $('questTitle').textContent=chapterNo[chapter]+' · '+chapters[chapter]+(chapter===1?'　'+plot.count+'/4':'')
+    $('questText').textContent=goal?.task
+   }
    $('questRoute').hidden=goal?.x===undefined
   }
   if(goal?.x===undefined)return

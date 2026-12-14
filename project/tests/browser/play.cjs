@@ -6,8 +6,15 @@ const {launchBrowser}=require('../../scripts/browser.cjs'),assert=require('node:
  p.setDefaultTimeout(60000)
  const err=[]
  p.on('pageerror',e=>err.push(e.message));p.on('request',r=>{if(!r.url().startsWith('file:'))err.push(r.url())})
+ await p.addInitScript(()=>document.addEventListener('DOMContentLoaded',()=>{
+  const loader=document.querySelector('#start')
+  window.loadingVisible=!window.ready&&loader.offsetHeight>0&&loader.textContent.includes('正在加载，请稍后')&&
+   loader.getAnimations({subtree:true}).some(a=>a.animationName==='windmill')
+ }))
  await p.goto(require('../../scripts/paths.cjs').gameUrl)
+ assert.equal(await p.evaluate(()=>window.loadingVisible),true)
  await p.waitForFunction(()=>window.ready)
+ await p.locator('#start').waitFor({state:'hidden'})
  await p.keyboard.down('w')
  await p.waitForFunction(()=>parseInt(document.querySelector('#questRoute span').textContent,10)<=8)
  await p.keyboard.up('w')

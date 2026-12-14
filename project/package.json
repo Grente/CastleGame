@@ -6,6 +6,7 @@
     "build": "node scripts/build.cjs",
     "test": "node tests/run.cjs unit",
     "test:browser": "node tests/run.cjs browser",
+    "test:audio": "node tests/run.cjs audio",
     "test:settings": "node tests/run.cjs settings",
     "test:move": "node tests/run.cjs movement",
     "test:helm": "node tests/run.cjs helm",

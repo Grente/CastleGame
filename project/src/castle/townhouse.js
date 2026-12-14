@@ -40,14 +40,15 @@ function textures(r){
    }
   }
  })
- const shingles=paper(512,(g,n)=>{
-  g.fillStyle='#551e1f';g.fillRect(0,0,n,n)
+ const shingles=harbor=>paper(512,(g,n)=>{
+  const colors=harbor?['#48a8ae','#36878e','#236975','#589596','#317c80']:['#f57844','#e25931','#c4462b','#e67549','#d45032']
+  g.fillStyle=harbor?'#15313b':'#551e1f';g.fillRect(0,0,n,n)
   for(let j=-1;j<16;j++)for(let k=-1;k<=16;k++){
    const x=k*32+(j%2?16:0),y=j*32
    const wash=g.createLinearGradient(x,y,x+4,y+48)
-   wash.addColorStop(0,'#723026')
-   wash.addColorStop(1,['#f57844','#e25931','#c4462b','#e67549','#d45032'][Math.floor(r()*5)])
-   g.fillStyle=wash;g.strokeStyle='#572120';g.lineWidth=2.65
+   wash.addColorStop(0,harbor?'#204357':'#723026')
+   wash.addColorStop(1,colors[Math.floor(r()*colors.length)])
+   g.fillStyle=wash;g.strokeStyle=harbor?'#193847':'#572120';g.lineWidth=2.65
    g.beginPath();g.moveTo(x,y);g.lineTo(x+32,y);g.lineTo(x+32,y+36)
    g.quadraticCurveTo(x+20,y+55,x,y+37);g.closePath();g.fill();g.stroke()
    g.fillStyle='#ffcc812f';g.fillRect(x+4,y+11,2+r()*3,24)
@@ -86,7 +87,7 @@ function textures(r){
   }
   g.fillStyle=night?'#582c23':'#cddbea88';g.fillRect(0,0,n,8)
  })
- return {lime,timber,shingles,day:curtains(false),evening:curtains(true)}
+ return {lime,timber,terracotta:shingles(false),harborRoof:()=>shingles(true),day:curtains(false),evening:curtains(true)}
 }
 
 function triangle(){
@@ -103,11 +104,12 @@ export function townhouse(root){
  let seed=9317
  const r=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
  const pick=a=>a[Math.floor(r()*a.length)]
- const {lime,timber,shingles,day,evening}=textures(r)
+ const {lime,timber,terracotta,harborRoof,day,evening}=textures(r)
  const matte=new T.MeshLambertMaterial()
  const stone=new T.MeshLambertMaterial({map:lime})
  const wood=new T.MeshLambertMaterial({map:timber})
- const tiles=new T.MeshLambertMaterial({map:shingles})
+ const tiles=new T.MeshLambertMaterial({map:terracotta})
+ let slate
  const glass=new T.MeshLambertMaterial({map:day,emissiveMap:evening,emissive:0xffffff})
  const lamp=new T.MeshBasicMaterial({color:0xffdc7b})
  const cube=new T.BoxGeometry(),gable=triangle(),flat=new T.PlaneGeometry()
@@ -411,7 +413,8 @@ export function townhouse(root){
   parent.add(batch)
  }
  batches.clear()
- return {update(t,night=0,open=0,warm=1){
+ return {update(t,night=0,open=0,warm=1,harbor=false){
+  tiles.map=harbor?(slate??=harborRoof()):terracotta
   hinge.rotation.y=-1.5*open
   glass.color.setScalar(1-night*.94)
   glass.emissiveIntensity=.048+night*(.461+.669*warm)

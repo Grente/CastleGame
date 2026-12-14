@@ -11,6 +11,12 @@ async function check(browser, phone) {
   page.on('pageerror', error => errors.push(error.message))
   page.on('request', request => { if (!request.url().startsWith('file:')) errors.push(request.url()) })
   await page.addInitScript(() => {
+    // Confirm the embedded piano decodes and starts without network access.
+    const start = AudioBufferSourceNode.prototype.start
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      if (this.buffer) window.pianoStarted = true
+      return start.apply(this, args)
+    }
     if (localStorage.getItem('otherGame')) return
     localStorage.setItem('otherGame', 'untouched')
     localStorage.setItem('meadow.fourLetters.v1', JSON.stringify({
@@ -35,8 +41,8 @@ async function check(browser, phone) {
   fs.mkdirSync(dir, { recursive: true })
   await page.goto(gameUrl + '#proof')
   await press('j')
-  assert.equal(await page.locator('#questPage nav button').count(), 2)
-  assert.doesNotMatch(await page.locator('#questPage').innerText(), /彩蛋|追踪/)
+  assert.equal(await page.locator('#questPage nav button:visible').count(), 3)
+  assert.match(await page.locator('#questPage').innerText(), /彩蛋 4\/4/)
   await press('Escape')
   assert.equal((await state()).modal, '')
   await open()
@@ -47,6 +53,16 @@ async function check(browser, phone) {
   await page.keyboard.up('w')
   assert.deepEqual((await state()).origin, before.origin)
   await click('#soundSetting')
+  assert.equal(await page.locator('#music').getAttribute('aria-pressed'), 'true')
+  await page.waitForFunction(() => window.pianoStarted)
+  const selected = page.locator('#trackList [aria-pressed=true]')
+  assert.equal(await selected.textContent(), '人生的旋转木马')
+  await click('#trackList button:last-child')
+  assert.equal(await selected.textContent(), '南风小圆舞曲')
+  await click('#soundSetting')
+  assert.equal(await page.locator('#music').getAttribute('aria-pressed'), 'false')
+  await click('#trackList button:first-child')
+  assert.equal(await selected.textContent(), '人生的旋转木马')
   assert.equal(await page.locator('#music').getAttribute('aria-pressed'), 'true')
   await click('#soundSetting')
   await click('#helpKey')
@@ -64,6 +80,10 @@ async function check(browser, phone) {
   assert.equal(a.where, 'hall')
   assert.equal(a.story.step, 4)
   assert.ok(a.story.bound && !a.story.ribbon && a.story.mask === 15)
+  await press('j')
+  assert.equal(await page.locator('#questPage nav button:visible').count(), 2)
+  assert.doesNotMatch(await page.locator('#questPage').innerText(), /彩蛋|追踪/)
+  await press('Escape')
   await open()
   await page.waitForTimeout(420)
   await page.screenshot({ path: path.join(dir, '游戏设置.jpg'), quality: 92 })
