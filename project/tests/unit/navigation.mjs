@@ -1,0 +1,179 @@
+import assert from 'node:assert/strict'
+import { Vector3 } from 'three'
+import { walkSpace } from '../../src/castle/interior.js'
+import { regions, inLake } from '../../src/world/regions.js'
+
+// Only the foliage textures need a canvas at import time.
+globalThis.document = { createElement: () => ({ getContext: () => new Proxy({}, { get: () => () => {} }) }) }
+const { journey } = await import('../../src/core/journey.js')
+delete globalThis.document
+globalThis.matchMedia = () => ({ matches: false })
+
+const checkpoint = 'meadow.fourLetters.v1'
+const store = new Map()
+Object.defineProperty(globalThis, 'localStorage', { value: {
+  getItem: key => store.get(key) ?? null,
+  setItem: (key, value) => store.set(key, value)
+}, configurable: true })
+localStorage.setItem(checkpoint, JSON.stringify({
+  step: 7, mask: 15, post: 3, bound: true, ribbon: true, zone: 'out', region: 0
+}))
+function load() {
+  const rooms = { hall: walkSpace('hall'), bed: walkSpace('bed'), bridge: walkSpace('bridge') }
+  return journey(rooms, () => {}, { position: new Vector3() })
+}
+
+const g = load()
+const eye = g.lens.position
+const position = () => [g.c.x, g.c.z, g.c.face]
+function tick(frames, forward = 0) {
+  for (let frame = 0; frame < frames; frame++) g.tick(1 / 30, [0, forward, false])
+}
+function use(id) {
+  assert.equal(g.nearby()?.id, id, g.area.name + ' / ' + g.zone + ' / ' + id)
+  g.use()
+  tick(69)
+}
+function enter() {
+  const [x, z] = g.world(1.42, 3.69)
+  eye.set(x, 3.3, z)
+  use('door')
+  assert.equal(g.zone, 'hall')
+}
+function exit(index) {
+  eye.set(-1.35, 1.55, 4.99)
+  g.dest = index
+  use('exit')
+  assert.equal(g.region, index)
+  assert.equal(g.zone, 'out')
+  assert.equal(g.park, 1)
+}
+function markAll() {
+  for (const [i, site] of g.area.sites.entries()) {
+    eye.set(site.x, 1.6, site.z - 4.64)
+    use('site')
+    assert.equal(g.marks[i], true, site.name)
+  }
+  assert.ok(g.marks.every(Boolean))
+}
+function checkShore(x, z) {
+  eye.set(x, 1, z)
+  g.angle = 0
+  assert.equal(inLake(g.region, x, z), false)
+  tick(90, 1)
+  assert.ok(eye.z > z && eye.z < z + 11, 'Walking must stop at the shore')
+  assert.equal(inLake(g.region, eye.x, eye.z), false)
+}
+
+function checkMotion(speed) {
+  // Test in local axes, including when a drag has rotated the viewing direction.
+  const anchor = g.driving ? g.c : eye
+  const yaw = g.angle
+  const matches = (value, expected) => assert.ok(Math.abs(value - expected) < 1e-6, value + ' vs ' + expected)
+  for (const [side, forward] of [[-1, 0], [0, -1], [-1, -1], [1, -1], [.3, .4]]) {
+    const { x, z } = anchor
+    const step = speed / 30 / Math.max(1, Math.hypot(side, forward))
+    g.tick(1 / 30, [side, forward, false])
+    assert.equal(g.angle, yaw)
+    matches((anchor.x - x) * Math.cos(yaw) - (anchor.z - z) * Math.sin(yaw), side * step)
+    matches((anchor.x - x) * Math.sin(yaw) + (anchor.z - z) * Math.cos(yaw), forward * step)
+    g.tick(1 / 30, [-side, -forward, false])
+    matches(anchor.x, x)
+    matches(anchor.z, z)
+    if (g.driving) matches(g.c.face, yaw)
+  }
+}
+
+assert.ok(g.story.canTravel)
+eye.set(0, 1.55, 15)
+checkMotion(3.94)
+g.look(.71)
+checkMotion(3.94)
+const parked = []
+for (const i of regions.keys()) {
+  if (i > 0) {
+    enter()
+    exit(i)
+  }
+  assert.deepEqual(g.marks, [false, false, false])
+  markAll()
+  if (g.area.lake) {
+    const lake = g.area.lake
+    checkShore(lake.x, lake.z - lake.rz - 3)
+  }
+  if (i === 3) checkShore(0, 20)
+
+  const start = position()
+  g.pilot()
+  if (i === 2) {
+    assert.equal(g.driving, false)
+    g.parkAction()
+    tick(110, -1)
+    assert.equal(g.park, 1)
+    assert.deepEqual(position(), start)
+  } else {
+    assert.ok(g.driving)
+    tick(30)
+    checkMotion(5.42)
+    // Distinct travel distances catch accidentally shared parking coordinates.
+    tick(110 + i * 5, -1)
+    assert.ok(g.c.z < -10, g.area.name)
+    g.parkAction()
+    tick(60)
+    assert.equal(g.driving, false)
+    assert.equal(g.park, 1)
+  }
+  parked.push(position())
+}
+for (const i of regions.keys()) {
+  enter()
+  exit(i)
+  assert.deepEqual(position(), parked[i])
+  assert.ok(g.marks.every(Boolean))
+}
+assert.equal(store.size, regions.length + 1)
+console.log('PASS travel stamps, parking in three regions, fixed town house, lake and harbor shores')
+
+// The helm in town returns to the previous grassland parking spot before E is pressed.
+enter()
+exit(2)
+enter()
+eye.set(3.66, 1.55, 3.22)
+use('bridge')
+assert.equal(g.zone, 'bridge')
+assert.equal(g.region, 2)
+checkMotion(2.08)
+tick(25, -1)
+assert.equal(g.region, 0)
+assert.equal(g.dest, 0)
+assert.equal(g.park, 1)
+assert.equal(g.driving, false)
+assert.deepEqual(position(), parked[0])
+assert.equal(JSON.parse(store.get(checkpoint)).region, 0)
+use('drive')
+assert.ok(g.driving && g.cockpit)
+checkMotion(5.42)
+g.look(-Math.PI / 4)
+tick(100)
+checkMotion(5.42)
+console.log('PASS camera-relative strafing, diagonal speed, analog input and drag steering')
+g.pilot()
+tick(40)
+assert.equal(g.zone, 'bridge')
+assert.equal(g.driving, false)
+
+const restored = load()
+assert.equal(restored.zone, 'bridge')
+assert.equal(restored.region, 0)
+for (const i of regions.keys()) {
+  restored.region = i
+  assert.deepEqual(restored.marks, [true, true, true])
+}
+console.log('PASS town helm returns to grass, manual boarding, saved stamps and area')
+
+const room = g.rooms.hall
+const blocked = room.move(-1, 3.74, 0, -9)
+assert.deepEqual(blocked, [-1, 1.77])
+const [x, z] = room.move(...blocked, 2.12, -.91)
+assert.ok(x > .5 && z < 1.77)
+console.log('PASS table collision and diagonal slide')

@@ -1,0 +1,16 @@
+2026-12-14T08:11:14.595Z
+
+> unit/story-order.mjs
+PASS 24 lamp orders, delivery, repeat visits, chapter gates, reloads and peace
+PASS legacy saves at each chapter checkpoint
+
+> unit/check-sites.mjs
+PASS 风之草坡 风车丘、星石阵、旅行营地
+PASS 繁花湖畔 花藤凉亭、木栈桥、湖畔小屋
+PASS 钟楼老城 镇心钟楼、面包工坊、红瓦驿站
+PASS 蒸汽港湾 起重吊塔、海港灯塔、蒸汽工场
+
+> unit/navigation.mjs
+PASS travel stamps, parking in three regions, fixed town house, lake and harbor shores
+PASS town helm returns to grass, manual boarding, saved stamps and area
+PASS table collision and diagonal slide

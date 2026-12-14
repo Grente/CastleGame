@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#234858"><title>风之草坡 · 自由探索</title>
+<style>
+:root{--paper:#fff9df;--gold:#ffda87;--glass:#112f38a1;--pad:clamp(22px,2.7vw,56px);--bottom:max(32px,env(safe-area-inset-bottom));font:15px/1.45 "Microsoft YaHei","PingFang SC",sans-serif;color:var(--paper)}
+*{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
+body,html{width:100%;height:100%;margin:0;overflow:hidden;background:#15282a;overscroll-behavior:none}
+body>canvas,#shade,#wash,#ui,#start{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+body>canvas{cursor:grab}body>canvas:active{cursor:grabbing}
+#shade,#wash,#ui,#start{pointer-events:none}
+#shade{background:linear-gradient(180deg,#0a354349,transparent 21%,transparent 67%,#081d2591),radial-gradient(ellipse farthest-corner at 50% 44%,transparent 64%,#122b3819)}
+#wash{background:radial-gradient(ellipse,#ffdf9d,#6e3f26);opacity:0;z-index:5}
+#ui button,#pad,#book,#help{pointer-events:auto}
+button{font:inherit;color:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;border:none;background:none;padding:0;border-radius:99px;position:relative;gap:9px;white-space:nowrap;transition:background-color .17s,color .17s,transform .17s;touch-action:none}
+button:hover{background-color:#ffffff24}button:active,button.down{transform:scale(.94)}button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+button:disabled{pointer-events:none;opacity:.65}
+.i{width:21px;height:21px;stroke:currentColor;stroke-width:1.65;fill:none;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.glass{background:var(--glass);backdrop-filter:blur(12px) saturate(1.15);-webkit-backdrop-filter:blur(12px) saturate(1.15);box-shadow:0 3px 16px #14201e19,inset 0 1px 0 #ffffff13;border:1px solid #fff5d95e;border-radius:80px}
+#tools,#weather,#status,#keys,#pad,#food,#gamepad,#booknav,#bar{display:flex;align-items:center}
+#tools{position:absolute;right:var(--pad);top:var(--pad);gap:10px;--glass:#15344388}
+#weather{padding:4px;gap:3px}
+#weather button{width:36px;height:36px}
+#weather button.on{color:#694924;background:#fff5d5;box-shadow:0 2px 7px #0529372b}
+#tools>button{width:45px;height:45px}
+#tools>button:hover,#keys>button:hover{background-color:#243637c9}
+#tools>button.on{background:var(--paper);color:#45492e}
+#music.on .slash{display:none}
+#settingsKey .i{width:23px;height:23px}
+#status{position:absolute;left:var(--pad);top:calc(var(--pad) - 6px);gap:15px;filter:drop-shadow(0 1px 5px #0c2b4391)}
+#binnacle{width:90px;height:90px;flex-shrink:0;border-radius:100%;border:1px solid #ffebbdcc;box-shadow:0 0 0 3px #20362b66,0 0 0 4px #fff4cf8c;background:radial-gradient(circle,#355d56a8,#122d3cdb)}
+#status>div{ text-shadow:0 1px 3px #07171e,0 0 8px #0d2228de }
+#local{display:block;font:600 24px KaiTi,STKaiti,serif;letter-spacing:.14em}
+#state{letter-spacing:.08em;font-size:13px;margin-top:7px;white-space:nowrap}
+#signals{display:flex;gap:6px;margin-top:10px}
+#signals span{width:8px;height:8px;border:1px solid #ffebbe;transform:rotate(45deg);background:#42290c40}
+#signals .lit{background:var(--gold);box-shadow:0 0 9px #ffbf47}
+#keys{position:absolute;bottom:var(--bottom);right:var(--pad);gap:9px}
+#keys button,#back,#feed,#food button{font-size:14px;font-weight:500;letter-spacing:.06em;padding:9px 16px 9px 10px;min-height:48px}
+kbd{display:grid;place-items:center;width:27px;height:27px;border-radius:7px;font:600 15px Georgia,serif;color:var(--paper);background:#15222235;border:1px solid #fff4dba6;box-shadow:0 2px 0 #0f222644}
+#feed,#pad .down{background:#fff0c9;color:#332b1f;border-color:#fff3d5}
+
+#pad{position:absolute;left:var(--pad);bottom:var(--bottom);gap:15px;align-items:flex-end}
+#arrows{display:grid;grid-template-columns:repeat(3,39px);gap:5px}
+#arrows button{border:1px solid #fffad991;font:600 16px Georgia;height:38px;border-radius:10px;background:#1a3336a1;box-shadow:inset 0 -3px #132e2b6e}
+#arrows button:first-child{grid-column:2}#arrows button:nth-child(2){grid-column:1}
+#hint{font-size:13px;letter-spacing:.1em;text-shadow:0 2px 5px #10231a;line-height:2.1}
+#stick{display:none;width:118px;height:118px;border:1px solid #fff4d689;border-radius:50%;position:relative;box-shadow:0 0 0 5px #212e2830,inset 0 0 20px #0c211a7a;background:#233a3342;touch-action:none}
+#stick::before{content:'';position:absolute;inset:11%;border-radius:50%;border:1px dashed #fffbd894}
+#stick span{display:block;position:absolute;inset:30%;background:#fff7dfa3;border:1px solid #fffde8;border-radius:50%;box-shadow:0 4px 9px #132d2d54}
+#tip,#prompt{position:absolute;left:50%;transform:translateX(-50%);font-size:14px;letter-spacing:.1em;text-shadow:0 1px 4px #122122;color:#fffcec;border-radius:24px;padding:10px 18px;white-space:nowrap;background:#112a2cc7;border:1px solid #ffefc348;max-width:90vw}
+#tip{top:16%;opacity:0;transition:opacity .21s}
+#tip.shown{opacity:1}
+#prompt{bottom:calc(var(--bottom) + 72px);display:flex;align-items:center;gap:10px;background:linear-gradient(90deg,transparent,#101d1bb3 28% 72%,transparent);border:0;border-radius:0;padding:10px 55px;color:#fff6d9;font-size:16px;letter-spacing:.12em;font-weight:500;text-shadow:0 1px 4px #201910}
+#prompt::after,#prompt::before{content:'';display:block;width:8px;height:8px;background:var(--gold);box-shadow:0 0 8px #ffd285;transform:rotate(45deg)}
+#focus{position:absolute;right:var(--pad);bottom:var(--bottom)}
+#bar{gap:12px}
+#food{padding:6px;gap:4px;margin-bottom:12px;background:#2a2621db}
+#food button,#feed,#back{padding:11px 20px}
+#during{position:absolute;right:var(--pad);bottom:var(--bottom);padding:14px 25px;overflow:hidden}
+#during i{position:absolute;bottom:0;left:0;height:3px;background:#ffc775;width:0%}
+#ui.hide>*:not(#during){visibility:hidden}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;background:#0c161974;backdrop-filter:blur(6px);padding:16px;touch-action:auto}
+#guide{position:relative;width:min(460px,96vw);max-height:92vh;overflow:auto;border-radius:26px;padding:25px 32px;background:#122f31f5}
+h2{margin:5px 0 20px;font:600 26px KaiTi,serif;letter-spacing:.15em}
+#guide p{display:flex;align-items:center;gap:19px;font-size:14px;margin:.92em 0}
+#guide b{color:var(--gold);font:600 16px Georgia;min-width:66px}
+#guide small{font-size:13px;color:#d9d9b9;display:block;line-height:1.9;padding-top:12px;border-top:1px solid #faf6cc2f}
+.close{position:absolute;top:12px;right:12px;width:38px;height:38px}
+#book{background:#1d17129c;perspective:1200px}
+#pages{width:min(780px,94vw);position:relative;color:#5c3623;background:#612e1d;border-radius:19px 15px 15px 19px;padding:10px;box-shadow:0 14px 60px #0e0905b0,inset 0 0 0 2px #c49257}
+#sheet{display:grid;grid-template-columns:43% 57%;background:linear-gradient(90deg,#c59e69,#fff3d0 5%,#f1dfb6 39%,#c4a678 42.9%,#ddbf91 43%,#fff1ca 49%,#f0d8a8 96%,#c9a974);border-radius:10px;min-height:355px;box-shadow:0 3px 0 #b78e58,0 6px 0 #f5daa1;overflow:hidden}
+#stencil{display:grid;place-items:center;padding:12%;color:#796346}
+#stencil svg{width:100%;height:auto}
+#leaf{padding:41px 36px 25px;transform-origin:left center}
+#leaf.turn{animation:turn .39s ease}
+@keyframes turn{0%{transform:rotateY(-87deg);opacity:.15;background:#ead9b3}100%{transform:rotateY(0);opacity:1}}
+#leaf h2{margin:11px 0;font-size:29px}
+#leaf small{font:italic 14px Georgia;color:#8d5b2d;letter-spacing:.14em}
+#leaf p{font:17px/1.95 STKaiti,KaiTi,serif;white-space:pre-line;margin:14px 0}
+#booknav{justify-content:space-between;font:15px Georgia;border-top:1px solid #79512542;padding-top:10px}
+#booknav button{font-size:14px;height:38px;padding:0 8px}
+#pages button:hover{background:#82521c15}
+[hidden]{display:none!important}
+#start{display:grid;place-content:center;text-align:center;letter-spacing:.19em;background:radial-gradient(ellipse at 50% 60%,#558082,#163b49);transition:opacity .44s}
+#start b{font:30px KaiTi,serif}
+#start span{font-size:13px;margin-top:14px}
+@media(pointer:coarse),(max-width:840px){#stick{display:block}#arrows,#hint{display:none}}
+@media (max-width:840px),(orientation:portrait){
+:root{--pad:17px;--bottom:max(22px,calc(13px + env(safe-area-inset-bottom)))}
+#status{gap:11px;top:max(19px,env(safe-area-inset-top))}
+#binnacle{width:63px;height:63px}
+#local{font-size:18px}#state{font-size:11px;letter-spacing:0;margin-top:5px}#signals{margin-top:7px}
+#tools{top:max(19px,env(safe-area-inset-top));gap:6px}
+#weather{gap:0;padding:3px}
+#weather button{width:31px;height:31px}#tools>button{width:38px;height:38px}
+#tools .i{width:18px;height:18px}
+#keys{display:grid;grid-template-columns:auto auto;gap:8px}#keys #park{grid-column:2}#keys #pilot[hidden]+#park{grid-row:1}
+#keys button{min-height:43px;padding:7px 12px 7px 8px;font-size:13px;gap:6px}
+#keys kbd{width:25px;height:25px}
+#prompt{bottom:calc(var(--bottom) + 118px);font-size:14px;padding:9px 35px}
+#tip{top:19%;font-size:13px;white-space:normal;text-align:center;width:max-content}
+#guide{padding:16px 21px}#guide p{gap:12px}
+#pad{bottom:calc(var(--bottom) + 4px)}
+}
+@media(max-width:540px){
+#tools #screen{display:none}#tools #settingsKey{position:absolute;right:0;top:46px}
+ #sheet{background:linear-gradient(90deg,#dfbc8b,#fff2cd 5%,#f9e9c0 93%,#ddba85);display:block;min-height:0;max-height:83vh;overflow:auto}
+#stencil{padding:13px 0 0}#stencil svg{width:115px;max-height:21vh}
+#leaf{padding:4px 25px 12px}#leaf p{font-size:16px}
+#stick{width:106px;height:106px}
+#keys{gap:6px}
+}
+@media(max-width:370px){
+:root{--pad:10px}#binnacle{width:53px;height:53px}#local{font-size:16px}#keys button{padding:6px 9px 6px 6px}#stick{width:90px;height:90px}
+}
+@media(max-height:530px){:root{--bottom:12px;--pad:14px}#binnacle{height:55px;width:55px}#stick{width:85px;height:85px}#keys{display:flex}#keys button{min-height:36px;padding:4px 9px}#prompt{bottom:83px}#pages{max-height:91vh}#sheet{min-height:0;max-height:84vh;overflow:auto}#leaf{padding:15px 24px}#leaf p{font-size:15px;margin:5px 0}#status{top:12px}#tip{top:23%}}
+/* One reading position for speech, navigation and nearby controls. */
+#notice{position:absolute;bottom:max(calc(var(--bottom) + 78px),14vh);left:50%;transform:translateX(-50%);width:max-content;max-width:94vw;display:flex;align-items:center;flex-direction:column;gap:9px;text-align:center}
+#notice #tip,#notice #prompt,#dialTrigger{position:relative;left:auto;top:auto;bottom:auto;transform:none;letter-spacing:.055em;color:#fff7dd;white-space:normal;line-height:1.6;max-width:min(91vw,570px);text-shadow:0 2px 4px #0006;box-shadow:0 3px 21px #090f133a,inset 0 1px #ffeec92b;border:1px solid #dfbd7c91;background:linear-gradient(118deg,#112e31ee,#15252bf7);backdrop-filter:blur(10px)}
+#notice #tip{display:none;padding:14px 30px 17px;min-width:260px;font:600 clamp(18px,1.54vw,24px)/1.65 KaiTi,STKaiti,serif;border-radius:16px;white-space:pre-line}
+#notice #tip.shown{display:block;animation:notice-in .24s ease-out}
+@keyframes notice-in{from{opacity:0;translate:0 9px}}
+#tip b{display:flex;align-items:center;justify-content:center;gap:12px;font:600 16px/1.8 "Microsoft YaHei",sans-serif;letter-spacing:.17em;color:#ffda8e;padding-bottom:2px}
+#tip b:before,#tip b:after{content:"";background:linear-gradient(90deg,transparent,#edc477);width:39px;height:1px}
+#tip b:after{transform:rotate(180deg)}
+#notice #prompt{border-radius:50px;padding:8px 23px;font-size:18px;gap:13px}
+#notice #prompt::after,#notice #prompt::before{width:6px;height:6px;flex-shrink:0}
+#notice #prompt kbd{background:#ffdf99;color:#412d21;text-shadow:none;font-size:17px;font-weight:bold;flex-shrink:0}
+#dialTrigger{padding:6px 16px 6px 7px;gap:9px;font-size:16px;line-height:1.4;box-shadow:inset 0 0 2px #ffe9c4}
+#dialTrigger:hover,#dialTrigger:focus-visible{border-color:#ffe9b3;background:#234448}
+#smallWheel{width:40px;height:40px;transition:transform .62s}
+#landing{color:#ffd98a;font-weight:600}
+#dial{pointer-events:auto;z-index:3;background:radial-gradient(ellipse at center,#2518076e,#140d05b8);touch-action:none;padding:10px}
+#dialPanel{--size:min(286px,61vw,38vh);position:relative;max-height:96dvh;overflow:auto;width:min(470px,95vw);padding:25px 18px 22px;text-align:center;border-radius:20px;border:1px solid #c89e63;background:radial-gradient(ellipse at 50% 42%,#325257,#192e31 62%,#132327);box-shadow:0 20px 49px #1a0f098c,inset 0 0 0 5px #142627,inset 0 0 0 6px #d6be804d;touch-action:pan-y}
+#dialPanel h2{color:#ffdea1;font-size:23px;letter-spacing:.18em;margin:0}
+#dialPanel small{display:block;margin:4px 0 13px;color:#e1dbbf;font-size:14px}
+#dialRow{position:relative;display:flex;align-items:center;justify-content:center;gap:clamp(6px,3vw,19px);padding:16px 0 5px}
+#dialRow>button{width:36px;height:36px;color:#ffe4aa;border:1px solid #ebc88680}
+#socket{width:var(--size);height:var(--size);border-radius:50%;position:relative;box-shadow:0 11px 21px #071313bb,0 0 0 4px #1d1715,0 0 0 5px #886842,0 0 0 9px #121e1d}
+#sectors,#dialFace,#sectors button{position:absolute;inset:0;width:100%;height:100%;border-radius:50%}
+#dialFace{pointer-events:none}
+#sectors{transition:transform .63s cubic-bezier(.3,.8,.21,1.09)}
+#sectors button{clip-path:polygon(50% 49%,0 0,100% 0);transform:rotate(var(--angle,0deg))}
+#sectors button:hover,#sectors button:focus-visible{background:#fff9d322;outline-offset:-10px}
+#needle{position:absolute;width:14%;height:35%;left:43%;top:-10%;pointer-events:none;filter:drop-shadow(3px 6px 3px #10070686)}
+#dialName{margin:14px 0 0;font:600 28px/1.35 STKaiti,KaiTi,serif;letter-spacing:.09em;display:flex;align-items:center;justify-content:center;gap:11px}
+#dialName:before{content:attr(data-color);display:grid;place-items:center;font:600 15px/1 "Microsoft YaHei",sans-serif;letter-spacing:0;width:27px;height:27px;border-radius:50%;background:var(--tint);border:1px solid #ffe6ae;color:white;text-shadow:0 1px 3px #0008}
+#dialDesc{font-size:15px;color:#e9e1c8;line-height:1.7;margin:6px auto 16px;text-wrap:balance}
+#dialDoor{padding:10px 21px 10px 13px;background:linear-gradient(#ffe4aa,#f3c776);color:#442915;font-size:16px;font-weight:bold}
+#dialDoor kbd{color:#5c3815;background:#ffefc6;border-color:#b17e39}
+@media(pointer:coarse),(max-width:840px){#notice{bottom:calc(var(--bottom) + 121px);gap:7px}#notice #prompt{font-size:16px;padding:8px 18px;gap:10px}#notice #tip{font-size:18px;padding:10px 17px}#tip b{font-size:14px}#dialPanel kbd,#dialTrigger kbd{display:none}#dialDoor{padding:10px 25px}#dialPanel small{font-size:13px}}
+@media(max-height:560px){#notice{bottom:71px}#notice #tip{font-size:16px;padding:7px 14px;line-height:1.45}#dialPanel{padding:12px;--size:min(36vh,220px)}#dialPanel h2{font-size:18px}#dialPanel small{display:none}#dialName{font-size:20px;margin:5px 0}#dialDesc{margin:3px auto;font-size:13px}#dialDoor{padding:4px 15px}#dialRow{padding:19px 0 7px}}
+#notice #prompt.chat{padding:0;display:block;pointer-events:auto;background:linear-gradient(124deg,#113331f7,#14252bfa);border-color:#ffda86;box-shadow:0 5px 26px #09191a63,inset 0 0 0 3px #133036,inset 0 0 0 4px #f8d08a3d}
+#notice #prompt.chat:before,#notice #prompt.chat:after{display:none}
+#prompt.chat button{display:flex;padding:12px 23px;gap:11px;font-weight:600;letter-spacing:.06em;touch-action:manipulation}
+#prompt.chat button:after{content:"";width:7px;height:7px;transform:rotate(45deg);border:solid var(--gold);border-width:2px 2px 0 0}
+#notice #prompt.chat kbd{font-size:19px;width:30px;height:30px;box-shadow:0 2px 7px #060f15a6,0 0 12px #ffd78256}
+</style></head>
+<body>
+<div id="shade"></div><div id="wash"></div>
+<main id="ui">
+<div id="status"><canvas id="binnacle" width="216" height="216" aria-label="方向与周围地标"></canvas><div><span id="local">风之草坡</span><div id="state">漫游 · 第三人称</div><div id="signals" aria-label="旅行印记"><span></span><span></span><span></span></div></div></div>
+<div id="tools">
+<div class="glass" id="weather">
+<button class="on" title="晴昼" data-icon="sun" aria-pressed="true"></button>
+<button title="火烧云黄昏" data-icon="sunset" aria-pressed="false"></button>
+<button title="通透星夜" data-icon="moon" aria-pressed="false"></button>
+</div>
+<button id="music" class="glass" data-icon="note" title="开启音乐" aria-pressed="false"></button>
+<button class="glass" id="settingsKey" data-icon="gear" title="游戏设置 (Esc)" aria-haspopup="dialog"></button><button id="screen" class="glass" data-icon="screen" title="全屏"></button>
+</div>
+
+
+<div id="pad">
+<div id="arrows"><button data-move="w">W</button><button data-move="a">A</button><button data-move="s">S</button><button data-move="d">D</button></div>
+<div id="hint"><span>A/D 平移 · Shift 加速</span><br>G 俯瞰 · M 地图</div>
+<div id="stick" aria-label="移动摇杆"><span></span></div>
+</div>
+<div id="keys">
+<button id="view" class="glass" title="V 循环切换第一人称、第三人称和俯视。上下拖动调整角度"><kbd>V</kbd>视角</button>
+<button id="pilot" class="glass"><kbd>C</kbd><span>驾驶</span></button>
+<button id="park" class="glass"><kbd>P</kbd><span>驻屋</span></button>
+
+</div>
+<div id="notice">
+<div id="tip" role="status" aria-live="polite"><b hidden></b><span></span></div>
+<button id="dialTrigger" hidden title="切换门外的地图"><img id="smallWheel" alt=""><kbd>F</kbd>转动门盘<span id="landing"></span></button>
+<div id="prompt" role="status" hidden></div></div>
+<div id="dial" class="overlay" hidden>
+<section id="dialPanel" role="dialog" aria-modal="true" aria-labelledby="dialTitle">
+<button id="dialClose" class="close" data-icon="x" title="保留选择，返回屋内"></button>
+<h2 id="dialTitle">门上的四色转盘</h2><small>轻点色块或按左右方向键，让指针指向目的地</small>
+<div id="dialRow"><button id="dialLeft" data-icon="left" title="上一个颜色"></button>
+<div id="socket"><div id="sectors">
+<img id="dialFace" alt="">
+<button data-place="0" aria-label="绿色 · 风之草坡"></button>
+<button data-place="1" aria-label="蓝色 · 繁花湖畔" style="--angle:90deg"></button>
+<button data-place="3" aria-label="黑色 · 蒸汽港湾" style="--angle:180deg"></button>
+<button data-place="2" aria-label="红色 · 钟楼老城" style="--angle:270deg"></button>
+</div>
+<svg id="needle" viewBox="0 0 40 100" aria-hidden="true"><path d="M5 22 Q3 1 18 2 Q32 2 27 32 L24 58 L16 58 L17 34 Q22 12 15 12 Q9 12 10 23Z" fill="#211b1c" stroke="#ab8b62" stroke-width="1.5"/><path d="M14 53 L26 53 L35 52 L19 93 L5 52Z" fill="#161417" stroke="#402d20" stroke-width="2"/><path d="M9 55 L18 58 L19 85Z" fill="#d5af68"/><path d="M24 31L21 49" stroke="#d3ae79" stroke-width="2"/></svg>
+</div>
+<button id="dialRight" data-icon="right" title="下一个颜色"></button></div>
+<div id="dialName" aria-live="polite"></div><div id="dialDesc"></div>
+<button id="dialDoor"><kbd>E</kbd>开门出发<span data-icon="arrow"></span></button>
+</section></div>
+<div id="focus" hidden><div id="food" class="glass" hidden><button id="egg" data-icon="egg">鸡蛋壳</button><button id="log" data-icon="log">木柴</button></div><div id="bar"><button id="back" class="glass">起身</button><button id="feed" data-icon="flame">投喂火灵</button></div></div>
+<div id="during" class="glass" hidden><span></span><i></i></div>
+
+<div id="help" class="overlay" hidden>
+<section id="guide" class="glass">
+<button class="close" data-icon="x" title="关闭"></button><h2>旅行指南</h2>
+<p><b>W A S D</b>W 前进，S 后退，A/D 左右平移。W+A 向左前方走，按住 Shift 加速</p>
+<p><b>V</b>第一人称 → 第三人称 → 俯视，驾驶时第一人称位于窗前</p>
+<p><b>G</b>切换俯瞰角度，上下拖动调整俯仰，滚轮拉近或拉远</p>
+<p><b>J</b>查看三章进度和四地回信</p>
+<p><b>C</b>生火后驾驶或离舵。老城住宅固定，靠近船舵自动回草坡</p>
+<p><b>P</b>落脚放梯，或收梯启程</p>
+<p><b>E</b>放梯后走上平台，再按 E 开门。靠近船舵按 E 掌舵，拖动画面转向</p>
+<p><b>F</b>送信后在一层出口旁转动四色门盘，按 E 前往所选地区</p>
+<p><b>M</b>展开或收起地图，拖动平移，滚轮或双指缩放</p>
+<p><b>Esc</b>关闭当前面板。探索时打开设置，可重玩章节或重置游戏</p>
+<small>拖动画面环看，用滚轮或双指缩放。手机拖动左下摇杆，靠近物件后轻触场景互动。点击左上小地图可展开查看。每个地区都有三枚印记，收集后回屋翻阅手记。</small>
+</section></div>
+<div id="book" class="overlay" hidden>
+<section id="pages"><div id="sheet"><div id="stencil"></div>
+<article id="leaf"><small id="folio"></small><h2></h2><p></p>
+<div id="booknav"><button id="prev">‹ 上一页</button><span></span><button id="next">下一页 ›</button></div>
+</article></div><button id="shut" class="close" data-icon="x" title="合上书本"></button></section></div>
+</main>
+<div id="start"><b>风之草坡</b><span>风吹过原野，远处传来羊铃声…</span></div>
+<!--license-->
+<script>window.addEventListener('error',e=>{if(!window.ready)document.querySelector('#start span').textContent='加载失败，请使用支持 WebGL 2 的浏览器并开启硬件加速。'})</script>
+<script>/*app*/</script>
+</body></html>

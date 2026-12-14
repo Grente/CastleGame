@@ -1,0 +1,89 @@
+const {launchBrowser}=require('../../scripts/browser.cjs'),fs=require('node:fs'),assert=require('node:assert/strict'),pan=require('../helpers/turn-walk.cjs')
+const { gameUrl: file, screenshots } = require('../../scripts/paths.cjs')
+async function run(browser,phone){
+ const dir=screenshots+'/四地奇遇/'+(phone?'手机竖屏':'桌面')
+ fs.mkdirSync(dir,{recursive:true})
+ const p=await browser.newPage({viewport:phone?{width:390,height:844}:{width:1440,height:840},deviceScaleFactor:phone?1.5:1,isMobile:phone,hasTouch:phone,offline:true})
+ const errors=[]
+ p.on('pageerror',e=>{errors.push(e.message);console.log(e.message)})
+ p.on('console',e=>{if(e.type()==='error'){errors.push(e.text());console.log(e.text())}})
+ p.on('request',r=>{if(!r.url().startsWith('file:'))errors.push(r.url())})
+ const tick=(s=0,r=false)=>p.evaluate(([s,r])=>{window.advance(s,r);return window.inspect()},[s,r])
+ const snap=async name=>{await tick(.01,true);await p.evaluate(()=>Promise.all(document.getAnimations().filter(a=>a.effect.getTiming().iterations===1).map(a=>a.finished.catch(()=>{}))));await p.waitForTimeout(130);await p.screenshot({path:dir+'/'+name+'.jpg',quality:93});console.log(name)}
+ const press=k=>p.keyboard.press(k)
+ const use=async()=>{if(!phone)await press('e');else if((await tick()).modal==='talk')await p.tap('#talkNext');else await p.touchscreen.tap(187,385);await tick(.05)}
+ const cdp=phone&&await p.context().newCDPSession(p)
+ const finger=(type,x,y)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:x==null?[]:[{x,y,id:0}]})
+ const walk=async(x,z)=>{
+  const a=await tick(),dx=x-a.origin[0],dz=z-a.origin[2]
+  const delta=Math.atan2(-dx,-dz)-a.angle
+  if(Math.abs(Math.atan2(Math.sin(delta),Math.cos(delta)))>.05)await pan(p,delta,phone,finger)
+  await tick(.32)
+  if(phone){
+   const box=await p.locator('#stick').boundingBox(),x=box.x+box.width*.5,y=box.y+box.height*.5
+   await finger('touchStart',x,y);await finger('touchMove',x,y-box.width*.28)
+  }else await p.keyboard.down('w')
+  const b=await tick(Math.hypot(dx,dz)/3.94/(phone?.8:1))
+  if(phone)await finger('touchEnd');else await p.keyboard.up('w')
+  console.log(b.origin,b.near)
+  return b
+ }
+ const at=async id=>{let a=await tick();assert.equal(a.near,id,JSON.stringify(a))}
+ const checkJournal=async()=>{
+  await tick(.02,true)
+  const hiddenHints=/彩蛋|追踪|七星之夜|湖上的翅膀|趁热送达|无人当班的船/
+  assert.doesNotMatch(await p.locator('#quest').innerText(),hiddenHints)
+  if(phone)await p.tap('#quest');else await press('j')
+  const page=p.locator('#questPage'),tabs=page.locator('nav button')
+  assert.deepEqual(await tabs.allTextContents(),['当前目标','四地回信 4/4'])
+  assert.doesNotMatch(await page.innerText(),hiddenHints)
+  await tabs.last()[phone?'tap':'click']()
+  assert.equal(await page.locator('#letters .found').count(),4)
+  assert.doesNotMatch(await page.innerText(),hiddenHints)
+  await tabs.first()[phone?'tap':'click']()
+ }
+ await p.addInitScript(()=>{const key='meadow.fourLetters.v1';if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({step:7,mask:15,region:0,zone:'out',heard:true}))})
+ await p.goto(file+'#proof')
+ await walk(5,6);await walk(9,-27.4);await at('dog');await use();await tick(1.6);await snap('02-邮差的小狗');await use()
+ await checkJournal()
+ if(phone)await p.tap('#logClose');else await press('j')
+ await walk(34,-10)
+ for(let i=0;i<7;i++){
+  const a=i*2*Math.PI/7+.15
+  await walk(39+3.45*Math.sin(a),-13+3.45*Math.cos(a))
+  await at('stone'+i);await use()
+  assert.equal((await tick()).story.stars,(2<<i)-1)
+  if(i===2){await tick(.23);await snap('03-点亮星石')}
+ }
+ assert.equal((await tick()).story.scene,'星阵')
+ await tick(3.02);await snap('04-七星之夜');await use()
+ await walk(42.9,-9.36);await at('elder');await use();await tick(1.9);await snap('05-观星老人');await use()
+ for(let i=1;i<4;i++){
+  await p.evaluate(i=>{const key='meadow.fourLetters.v1',s=JSON.parse(localStorage.getItem(key));s.region=i;localStorage.setItem(key,JSON.stringify(s))},i)
+  await p.reload()
+  assert.equal((await tick()).story.secrets,(1<<i)-1)
+  if(i===2){
+   await press('c');await press('p')
+   const locked=await tick(2.4,true)
+   assert.ok(locked.town&&!locked.driving&&locked.park===1&&locked.region===2)
+   assert.ok(await p.locator('#pilot').isHidden()&&await p.locator('#park').isHidden())
+  }
+  for(const point of [null,[[3,18],[3,34]],[[-3,21],[-13,22.5],[-17.5,25.5]],[[-1.6,21],[0,23.75],[7,23.75]]][i])await walk(...point)
+  await at(i===2?'baker':'奇遇'+i)
+  await use()
+  if(i===2){await tick(1.5);await snap('07-面包师');await use()}
+  await tick(3.05);assert.equal((await tick()).story.secrets,(2<<i)-1)
+  await snap([null,'06-湖上的翅膀','08-趁热送达','09-无人当班的船'][i]);await use()
+ }
+ await checkJournal()
+ await p.locator('#endAgain')[phone?'tap':'click']()
+ let a=await tick(3.76,true)
+ assert.equal(a.story.scene,'bell');assert.equal(a.story.page,2)
+ await tick(1.68);await snap('11-重看升旗');await use();await use()
+ assert.equal((await tick()).story.complete,3)
+ assert.deepEqual(errors,[])
+ console.log('PASS',dir,'four hidden encounters, seven stones, journal without spoilers, town lock, replay, saves, no errors')
+ await p.close()
+}
+;(async()=>{const b=await launchBrowser()
+try{if(!process.argv.includes('mobile'))await run(b,false);if(!process.argv.includes('desktop'))await run(b,true)}finally{await b.close()}})()

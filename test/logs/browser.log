@@ -1,0 +1,8 @@
+2026-12-14T08:11:23.708Z
+
+> browser/verify.cjs --quick
+G drag and wheel verified 1.045 1.20399895880749 1.0127930111614 26.14239639093193 33.692621537465186
+Table keeps camera outside the furniture
+{ width: 1440, height: 840 } All routes passed. No network requests or JS errors.
+Table keeps camera outside the furniture
+{ width: 390, height: 844 } All routes passed. No network requests or JS errors.

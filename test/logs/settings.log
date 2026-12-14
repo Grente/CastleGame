@@ -1,0 +1,5 @@
+2026-12-14T08:13:53.886Z
+
+> browser/settings.cjs
+PASS { width: 1366, height: 768 } settings, pause, chapters 3/2/1, cancel, reset, storage isolation
+PASS { width: 390, height: 844 } settings, pause, chapters 3/2/1, cancel, reset, storage isolation
