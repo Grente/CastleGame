@@ -18,7 +18,7 @@ Object.defineProperty(globalThis, 'localStorage', { value: {
   setItem: (key, value) => store.set(key, value)
 }, configurable: true })
 function load() {
-  const rooms = { hall: walkSpace('hall'), bed: walkSpace('bed'), bridge: walkSpace('bridge') }
+  const rooms = Object.fromEntries(['hall', 'corridor', 'bed', 'bridge'].map(zone => [zone, walkSpace(zone)]))
   return journey(rooms, () => {}, { position: new Vector3() })
 }
 
@@ -37,8 +37,8 @@ localStorage.setItem(checkpoint, JSON.stringify({
 const g = load()
 const eye = g.lens.position
 const position = () => [g.c.x, g.c.z, g.c.face]
-function tick(frames, forward = 0) {
-  for (let frame = 0; frame < frames; frame++) g.tick(1 / 30, [0, forward, false])
+function tick(frames, forward = 0, side = 0) {
+  for (let frame = 0; frame < frames; frame++) g.tick(1 / 30, [side, forward, false])
 }
 function use(id) {
   assert.equal(g.nearby()?.id, id, g.area.name + ' / ' + g.zone + ' / ' + id)
@@ -147,13 +147,36 @@ console.log('PASS travel stamps, parking in two regions, fixed houses in town an
 
 // Either fixed home returns to the previous grassland parking spot before E is pressed.
 enter()
+assert.deepEqual(g.rooms.hall.points.filter(p => p.upstairs).map(p => p.id), ['stairs'])
+assert.deepEqual(g.rooms.corridor.points.map(p => p.id).sort(), ['bedroom', 'bridge', 'down'])
 for (const i of [2, 3]) {
   exit(i)
   g.angle = 0
   tick(25, -1)
   assert.ok(eye.z >= 3.37, 'The house stops walking at the red door')
   use('door')
-  eye.set(3.66, 1.55, 3.22)
+  // One upstairs threshold leads to a separate corridor in both fixed homes.
+  tick(40, 0, 1)
+  assert.equal(g.nearby(), null)
+  g.use()
+  assert.equal(g.trans, null)
+  tick(13, 0, 1)
+  tick(65, -1)
+  assert.equal(g.nearby(), null, 'The door stays out of reach until the top step')
+  tick(24, -1)
+  assert.ok(eye.y > 3.4)
+  use('stairs')
+  assert.equal(g.zone, 'corridor')
+  assert.equal(g.region, i)
+  assert.equal(JSON.parse(store.get(checkpoint)).zone, 'corridor')
+  const resumed = load()
+  assert.equal(resumed.zone, 'corridor')
+  assert.equal(resumed.region, i)
+  assert.deepEqual(resumed.lens.position.toArray(), eye.toArray())
+  tick(19, 0, 1)
+  tick(35, -1)
+  assert.equal(g.nearby(), null, 'No prompts halfway along the corridor')
+  tick(38, -1)
   use('bridge')
   assert.equal(g.zone, 'bridge')
   assert.equal(g.region, i)
@@ -166,10 +189,42 @@ for (const i of [2, 3]) {
   assert.deepEqual(position(), parked[0])
   assert.equal(JSON.parse(store.get(checkpoint)).region, 0)
   if (i === 2) {
-    eye.set(0, 1.55, 3.05)
+    tick(35, 1)
     use('salon')
+    assert.equal(g.zone, 'corridor')
+    assert.equal(g.nearby()?.id, 'bridge')
+    assert.ok(eye.x > 0)
+    // The old bedroom threshold by the window is now a seat, not another door.
+    tick(38, 0, 1)
+    assert.equal(g.nearby(), null)
+    tick(38, -1)
+    use('bedroom')
+    assert.equal(g.zone, 'bed')
+    assert.equal(load().zone, 'bed')
+    tick(12, 1)
+    use('back')
+    assert.equal(g.zone, 'corridor')
+    assert.equal(g.nearby()?.id, 'bedroom')
+    assert.ok(eye.x < -1 && Math.abs(eye.z) < .1, 'The bedroom opens from the left wall')
+    assert.ok(Math.sin(g.angle) < -.99, 'Exiting the bedroom faces the opposite bookcase')
+    assert.equal(JSON.parse(store.get(checkpoint)).zone, 'corridor')
+    tick(21, -1)
+    tick(38, 0, 1)
+    use('down')
+    assert.equal(g.zone, 'hall')
+    assert.equal(g.nearby()?.id, 'stairs')
+    assert.ok(eye.y > 3.4, 'Leaving the corridor returns to the upper landing')
+    const hall = g.rooms.hall
+    const [left] = hall.move(eye.x, eye.z, -2, 0)
+    const above = hall.move(left, eye.z, 0, 3)
+    const below = hall.move(left, 0, 0, -3)
+    assert.ok(hall.floor(...above) > 1.9, 'The railing prevents falling off the landing')
+    assert.equal(hall.floor(...below), 0, 'Only the staircase may lead up onto the landing')
+    tick(68, -1)
+    assert.ok(eye.z > 2 && Math.abs(eye.y - 1.55) < .05, 'The stairs lead back down to the hall')
   }
 }
+console.log('PASS upstairs corridor, saved room, both doorways, return stairs and ground-floor clearance')
 use('drive')
 assert.ok(g.driving && g.cockpit)
 checkMotion(5.42)
@@ -197,3 +252,23 @@ assert.deepEqual(blocked, [-1, 1.77])
 const [x, z] = room.move(...blocked, 2.12, -.91)
 assert.ok(x > .5 && z < 1.77)
 console.log('PASS table collision and diagonal slide')
+
+const corridor = g.rooms.corridor
+const [, seat] = corridor.move(-1.32, 0, 0, -5)
+const [east] = corridor.move(0, 0, 4, 0)
+assert.ok(seat > corridor.walls[2] && seat < -2, 'The window seat stops movement before the glass')
+assert.ok(east < corridor.walls[1] && east > 0, 'The bookcase blocks the wall across from the bedroom')
+
+// Load active quests from the corridor, including both sides of the ribbon pickup.
+for (const [step, post, ribbon, target] of [
+  [1, 0, false, 'down'], [3, 1, false, 'bridge'], [3, 3, false, 'down'],
+  [5, 3, false, 'bedroom'], [6, 3, false, 'bedroom'], [6, 3, true, 'bridge']
+]) {
+  localStorage.setItem(checkpoint, JSON.stringify({
+    zone: 'corridor', region: 0, step, post, ribbon, mask: step >= 4 ? 15 : 0
+  }))
+  const resumed = load()
+  assert.equal(resumed.zone, 'corridor')
+  assert.equal(resumed.story.goal()?.id, target, 'Corridor target at step ' + step)
+}
+console.log('PASS saved corridor objectives before and after taking the ribbon')

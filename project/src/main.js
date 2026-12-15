@@ -7,6 +7,7 @@ import {castle} from './castle/castle.js'
 import {townhouse} from './castle/townhouse.js'
 import {thresholds} from './core/thresholds.js'
 import {room} from './castle/room.js'
+import {corridor} from './castle/corridor.js'
 import {ember} from './castle/fire.js'
 import {bed} from './castle/bed.js'
 import {bridge} from './castle/bridge.js'
@@ -31,12 +32,13 @@ const r=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
 const cam=new T.PerspectiveCamera(54,innerWidth/innerHeight,.039,330)
 r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;r.shadowMap.autoUpdate=false
 const canvas=r.domElement;document.body.prepend(canvas)
-const out=new T.Scene(),inn=new T.Scene(),loft=new T.Scene(),cab=new T.Scene(),worlds={out,hall:inn,bed:loft,bridge:cab}
+const out=new T.Scene(),inn=new T.Scene(),loft=new T.Scene(),cab=new T.Scene(),pass=new T.Scene()
+const worlds={out,hall:inn,corridor:pass,bed:loft,bridge:cab}
 const hill=landscape(out),meadow=new T.Group(),crow=dandy(meadow),rig=new T.Group(),machine=new T.Group()
 rig.add(machine);machine.position.x=3;out.add(rig,meadow)
 const residence=new T.Group();rig.add(residence)
 const home=townhouse(residence),house=castle(machine),lounge=room(inn,panes),suite=bed(loft,panes)
-const pilotHouse=bridge(cab),wheel=helm(cab),exterior=outsideView(cam,worlds)
+const gallery=corridor(pass,panes),pilotHouse=bridge(cab),wheel=helm(cab),exterior=outsideView(cam,worlds)
 const dial=doorDial(inn)
 const roomItems=inn.children.filter(o=>!o.isLight),actor=new T.Group(),magic=ember(actor,lounge.flame)
 inn.add(actor)
@@ -76,7 +78,7 @@ function tip(s,title='',duration=2.6){
  root.lastElementChild.textContent=s
  root.classList.add('shown');tipEnd=now+duration;tipAt=g.nearby()?.id||''
 }
-const g=journey({hall:lounge.walk,bed:suite.walk,bridge:walkSpace('bridge')},tip,cam.clone(),signal),{c}=g
+const g=journey({hall:lounge.walk,corridor:walkSpace('corridor'),bed:suite.walk,bridge:walkSpace('bridge')},tip,cam.clone(),signal),{c}=g
 const plot=g.story,quest=storyUI(g,command),events=stage(out,inn,loft,cab,g)
 const settings=settingsPanel(g,svg,command)
 const rigView=cameras(g,cam,lounge.views.fire),eye=g.lens.position
@@ -373,8 +375,8 @@ function draw(dt){
 function paint(zone,lens,preview){
  const scene=worlds[zone],night=weather[2],low=quality<1e6
  const outside=scene===out
- const open=preview?0:g.open, hatch=preview?0:g.hatch
- windowCamera=outside||rigView.locked?null:(preview?throughWindows:exterior)(zone,c,hatch)
+ const open=preview?0:g.open,activeDoor=preview?null:g.trans?.id
+ windowCamera=outside||rigView.locked?null:(preview?throughWindows:exterior)(zone,c)
  rig.visible=outside&&!plot.finale&&!['星阵','湖','船','mail','elder','dog'].includes(plot.scene)
  if(outside||windowCamera){
   const view=windowCamera||lens
@@ -392,12 +394,14 @@ function paint(zone,lens,preview){
   if(g.town)home.update(now,night,open,plot.heat,g.region===3)
   else house.update(now,night,open,smooth(g.park),c.stride,c.speed,c.dx,c.dz,g.ground,plot.heat)
  }else if(scene===inn){
-  lounge.update(now,night,open,g.book,preview?0:g.stairs,hatch,plot.heat,plot.s.step>=2)
+  lounge.update(now,night,activeDoor==='exit'?open:0,g.book,activeDoor==='stairs'?open:0,plot.heat,plot.s.step>=2)
   actor.visible=plot.heat>.015
   actor.children[0].scale.setScalar(smooth(plot.heat))
   if(actor.visible)magic(now,meal?.kind,meal?max(0,now-meal.start):0)
+ }else if(scene===pass){
+  gallery.update(now,night,weather[1],activeDoor,open)
  }else if(scene===cab){
-  pilotHouse.update(now,night,weather[1],hatch)
+  pilotHouse.update(now,night,weather[1],open)
   wheel.update(now,night,c.pace,-c.face,c.steering,plot.heat)
  }else suite.update(now,night,open,g.book)
  if(windowCamera){
@@ -405,7 +409,7 @@ function paint(zone,lens,preview){
   r.render(out,windowCamera)
   r.clearDepth()
  }
- let stamp=[g.region,g.zone,g.driving,g.cockpit,plot.s.step,Math.round(g.hatch*10),g.modal,Math.round(c.x*3),Math.round(c.z*3),Math.round(g.park*8),Math.round(c.face*5),Math.round(g.open*6)].join()
+ let stamp=[g.region,g.zone,g.driving,g.cockpit,plot.s.step,activeDoor,g.modal,Math.round(c.x*3),Math.round(c.z*3),Math.round(g.park*8),Math.round(c.face*5),Math.round(g.open*10)].join()
  if(preview||prevScene!==scene||oldShadow!==stamp||!low&&now-lastTick>.08){
   r.shadowMap.needsUpdate=true
   if(!preview){oldShadow=stamp;prevScene=scene;lastTick=now}

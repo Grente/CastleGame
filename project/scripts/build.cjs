@@ -1,4 +1,5 @@
 const esbuild = require('esbuild')
+const { createHash } = require('node:crypto')
 const fs = require('node:fs')
 const path = require('node:path')
 const { src, gameFile } = require('./paths.cjs')
@@ -41,16 +42,19 @@ async function buildGame() {
     charset: 'utf8'
   })
   const template = read(path.join(src, 'frame.html'))
-  for (const slot of ['/*app*/', '<!--license-->']) {
+  for (const slot of ['/*app*/', '<!--license-->', '__GAME_VERSION__']) {
     if (template.split(slot).length !== 2) throw new Error('Expected one template slot ' + slot)
   }
   const js = result.outputFiles[0].text.replace(/<\/script/gi, '<\\/script')
   const license = read(path.join(three, '..', 'LICENSE'))
-  const html = template.replace('/*app*/', () => js)
+  const page = template.replace('/*app*/', () => js)
     .replace('<!--license-->', () => '<!-- Three.js\n' + license + '\n' + read(path.join(src, 'audio', 'credits.txt')) + '-->')
+  // The same release should have the same ID on Windows and Linux.
+  const version = createHash('sha256').update(page.replace(/\r\n/g, '\n')).digest('hex').slice(0, 8)
+  const html = page.replace('__GAME_VERSION__', version)
 
   if (!fs.existsSync(gameFile) || read(gameFile) !== html) fs.writeFileSync(gameFile, html)
-  console.log('Built ' + gameFile + ' (' + Buffer.byteLength(html) + ' bytes)')
+  console.log('Built ' + gameFile + ' (' + Buffer.byteLength(html) + ' bytes, version ' + version + ')')
 }
 
 buildGame().catch(error => {

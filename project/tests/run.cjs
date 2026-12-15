@@ -5,7 +5,7 @@ const { spawn } = require('node:child_process')
 const { logs } = require('../scripts/paths.cjs')
 
 const suites = {
-  unit: [['unit/story-order.mjs'], ['unit/check-sites.mjs'], ['unit/navigation.mjs']],
+  unit: [['unit/story-order.mjs'], ['unit/check-sites.mjs'], ['unit/navigation.mjs'], ['unit/castle-clearance.mjs']],
   browser: [['browser/verify.cjs', '--quick']],
   audio: [['browser/interaction-music.cjs']],
   story: [['browser/story-test.cjs']],

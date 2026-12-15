@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {bridgeDeck} from '../castle/interior.js'
 
 const {sin,cos,PI,min,max,exp}=Math,tau=2*PI
 const point=(...p)=>new T.Vector3(...p)
@@ -461,8 +462,7 @@ export function beacons(out){
  }
 }
 
-// The bridge camera sits 2.39 metres forward of the castle and 6.31 metres
-// above its base. Keep both passes outside the glass, below the lintel.
+// Keep the birds at the height of the bridge windows, just below the lintel.
 export function bellFlight(out){
  const group=new T.Group(),{bird,end}=doves(group,21)
  group.visible=false;out.add(group)
@@ -472,7 +472,7 @@ export function bellFlight(out){
   group.visible=ringing
   if(!ringing)return
   const age=time-start
-  group.position.set(c.x,c.y+6.34,c.z)
+  group.position.set(c.x,c.y+bridgeDeck+2.04,c.z)
   group.rotation.y=c.face
   group.translateX(-1.12)
   group.translateZ(-7.06)

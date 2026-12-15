@@ -64,7 +64,7 @@ export function cameras(g,cam,hearth){
   const ceiling=room.height-.43-eye.y
   let distance=mix(hypot(run,rise),min(3.8/zoom,ceiling),tall)
   const x=sx*cos(orbit),z=sz*cos(orbit),y=sin(orbit)
-  const farWall=g.zone==='hall'&&eye.x>4.06?-3.05:z1+.33
+  const farWall=g.zone==='hall'&&eye.x>=2.99?-3.05:z1+.33
   if(x!==0)distance=min(distance,max(0,(x>0?x2-.24-eye.x:x1+.24-eye.x)/x))
   if(z!==0)distance=min(distance,max(0,(z>0?z2-.73-eye.z:farWall-eye.z)/z))
   if(y>0)distance=min(distance,max(0,ceiling/y))
@@ -198,7 +198,9 @@ export function cameras(g,cam,hearth){
     // Keep the postal circle visible above the roof while delivering the first letter.
     const delivering=(g.story.s.post===1?1:0)*(1-tall)
     const tilt=clamp(.24+.56*delivering+thirdPitch,-.085,1.54)
-    let d=max(12.6,mix(17.9+portrait*6.3+5.3*delivering,36+portrait*9,tall)/thirdZoom)
+    // Leave room above the lookout mast in landscape, including the walking bob.
+    const follow=mix(20.4,24.2,portrait),postal=23.2+portrait*6.3
+    const d=max(12.6,mix(mix(follow,postal,delivering),36+portrait*9,tall)/thirdZoom)
     rear.set(c.x+sx*d*cos(tilt),c.y+5.1+d*sin(tilt),c.z+sz*d*cos(tilt))
     thirdTilt=tilt-.16*delivering;thirdFov=mix(49,64,portrait)
   }else{

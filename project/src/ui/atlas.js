@@ -2,11 +2,15 @@ import {regions,LIMIT,inLake,scarecrow,lakeShore} from '../world/regions.js'
 import {paths,blocks,villageTrail} from '../world/paths.js'
 import {lambs} from '../world/maps/pasture.js'
 import {hgt} from '../world/land.js'
+import {landing,gallery} from '../castle/interior.js'
 
 const {cos,sin,PI,abs,hypot,min,max,round,floor,exp}=Math,TAU=2*PI
 const clamp=(v,a,b)=>max(a,min(b,v))
 const ink='#4a3b2d',gold='#ffc768',shell='#fff6d8',green='#174b47'
-const roomLabels={book:'手记',exit:'城堡大门',bridge:'舵轮门',salon:'门',drive:'驾驶舵轮',fire:'炉火',stairs:'楼梯',back:'下楼'}
+const roomLabels={
+ book:'手记',exit:'城堡大门',fire:'炉火',stairs:'二楼走廊',down:'客厅楼梯',
+ bedroom:'卧室',back:'二楼走廊',bridge:'驾驶室',salon:'二楼走廊',drive:'驾驶舵轮'
+}
 const styles=`
 #atlasTrigger{display:block;flex-shrink:0;position:relative;pointer-events:auto}
 #binnacle{display:block;pointer-events:auto;touch-action:none;cursor:zoom-in}
@@ -299,15 +303,35 @@ export function atlas(game,toggle){
    const [l,r,t,b]=bounds()
    g.fillStyle='#efdbaf';g.fillRect(l,t,r-l,b-t)
    for(let j=t+.5;j<b;j+=.5)line(g,l,j,r,j,'#82532633',.015)
+   if(game.zone==='hall'){
+    const {foot,edge,stairX}=landing
+    g.fillStyle='#d3b888'
+    g.fillRect(2.7,t,2.7,edge-t)
+    for(let i=0;i<12;i++){
+     const z=foot+(edge-foot)*i/12
+     line(g,stairX-.66,z,stairX+.69,z,'#936f48',.07)
+    }
+   }
    g.fillStyle='#b6915c';g.strokeStyle='#765034';g.lineWidth=.048
    for(const [x,X,y,Y] of game.rooms[game.zone].blocks||[]){
     g.fillRect(x,y,X-x,Y-y);g.strokeRect(x,y,X-x,Y-y)
    }
    g.lineWidth=.09;g.strokeRect(l,t,r-l,b-t)
+   if(game.zone==='corridor'){
+    // The side walls have an arched window on either side of the bedroom
+    // or bookcase. The window seat faces down the length of the corridor.
+    const arch=(x,z,dx,dz)=>{
+     line(g,x-dx*.77,z-dz*.77,x+dx*.77,z+dz*.77,green,.15)
+     line(g,x-dx*.71,z-dz*.71,x+dx*.71,z+dz*.71,'#c2e6d9',.092)
+    }
+    circle(g,0,t,.16,'#c2e6d9',green,.048)
+    arch(gallery.seatX,t,1,0)
+    for(const z of gallery.windows)for(const x of [l,r])arch(x,z,0,1)
+   }
   }
  }
  function baseMarkers(){
-  if(!outdoors())return game.rooms[game.zone].points.map(a=>({...a,name:roomLabels[a.id]||a.label||'门边转盘',kind:['exit','back','salon'].includes(a.id)?'home':'pin'}))
+  if(!outdoors())return game.rooms[game.zone].points.map(a=>({...a,name:roomLabels[a.id]||a.label||'门边转盘',kind:['exit','down','back','salon'].includes(a.id)?'home':'pin'}))
   const all=regions[game.region].sites.map((a,i)=>({...a,kind:game.marks[i]?'gold':'pin'}))
   if(game.region===0){
    all.push({...scarecrow,kind:'crow'})
@@ -365,7 +389,8 @@ export function atlas(game,toggle){
   const f=w>510?15:12,r=w>510?9:7
   const pins=markers().map(q=>({...q,u:X(q.x),v:Y(q.z)})).filter(q=>q.u>0&&q.u<w&&q.v>0&&q.v<h)
   const p=position(),px=X(p.x),py=Y(p.z)
-  const occupied=[[px,py,15,15],[w-34,h-79,32,78],[w-41,48,36,46],[56,h-25,52,23]]
+  const occupied=[[px,py,15,15],[w-34,h-79,32,78],[56,h-25,52,23]]
+  if(outdoors())occupied.push([w-41,48,36,46])
   for(const {u,v,kind} of pins){
    pin(c,u,v,r,kind)
    occupied.push([u,v,r,r])
@@ -400,7 +425,8 @@ export function atlas(game,toggle){
   const shade=c.createRadialGradient(w/2,h/2,0,w/2,h/2,hypot(w,h)*.5)
   shade.addColorStop(.5,'#5a361200');shade.addColorStop(1,'#7546144f')
   c.fillStyle=shade;c.fillRect(0,0,w,h)
-  labels(X,Y);compass(c,w-(w>510?44:31),w>510?52:40,w>510?24:17)
+  labels(X,Y)
+  if(outdoors())compass(c,w-(w>510?44:31),w>510?52:40,w>510?24:17)
   const ideal=min(88,w*.21)/scale,step=10**floor(Math.log10(ideal)),m=step*(ideal/step>=5?5:ideal/step>=2?2:1)
   const bars=m*scale,y=h-17
   line(c,18,y,18+bars,y,ink,2)
@@ -418,7 +444,7 @@ export function atlas(game,toggle){
  function open(){
   if(!dlg.hidden)return
   const a=regions[game.region],out=outdoors()
-  $('atlasTitle').textContent=out?a.name:'室内地图'
+  $('atlasTitle').textContent=out?a.name:game.zone==='corridor'?'二楼走廊':'室内地图'
   $('atlasHead').firstElementChild.style.background=a.color
   $('atlasMarks').textContent=out?'旅行印记  '+game.marks.filter(Boolean).length+' / 3':a.name
   $('atlasHint').textContent=game.story.goal()?'✦  '+game.story.goal().task:'拖动查看 · 滚轮或双指缩放'

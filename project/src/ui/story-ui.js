@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {bridgeDeck} from '../castle/interior.js'
 import {chaptersUI} from './chapters.js'
 import {chapterNo,chapters} from '../story/story.js'
 import {bits,secrets} from '../story/errands.js'
@@ -74,8 +75,8 @@ const guides=[
  '你找到了干柴和火柴。把干柴放进冷灶，划亮火柴。',
  '在红门旁转动门盘，选好颜色后开门。靠近风灯传递火种，再回红门换一种颜色。顺序随你。',
  '四封回信都到了。走到炉边，接过火灵手里的心脏。',
- '小心捧着他的心，沿右侧的楼梯上楼，推开蓝门，走到床边。',
- '下楼，推开右墙上画着船舵的门。拉动船舵左侧的钟绳，让两岸同时听见停战的约定。',
+ '小心捧着他的心，从客厅右侧上楼，推开星芒门。走廊中段左侧有一扇带月牙的蓝门，推门进入卧室，走到床边。',
+ '带上缎带，出卧室左转，沿走廊走到尽头。推开圆窗右边的舵轮门，拉动船舵左侧的钟绳，让两岸同时听见停战的约定。',
  '钟声传到了海峡两岸。战争已经结束，四扇门都还为你开着。去看看风灯上的白旗吧。'
 ]
 export function storyUI(g,command){
@@ -145,7 +146,7 @@ export function storyUI(g,command){
   if(g.trans||d<1.36)return
   point.set(goal.x,goal.y+(goal.id?1.02:0),goal.z)
   if(g.cockpit){
-   point.x-=g.c.x;point.y-=g.c.y+4.3;point.z-=g.c.z
+   point.x-=g.c.x;point.y-=g.c.y+bridgeDeck;point.z-=g.c.z
    point.applyAxisAngle(up,-g.c.face);point.z+=3.55
   }
   point.project(cam)

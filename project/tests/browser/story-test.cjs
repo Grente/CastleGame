@@ -40,6 +40,17 @@ async function run(browser,phone){
  const test=async(q)=>{const a=await state();for(let key of Object.keys(q))assert.deepEqual(key in a?a[key]:a.story[key],q[key],key+' '+JSON.stringify(a))}
  const done=async()=>{for(let j=0;j<4&&(await state()).modal==='talk';j++)await use(.1);await test({modal:''});await tick(.81)}
  const enter=async()=>{await test({near:'door'});await use(1.93);await test({where:'hall'})}
+ const upstairs=async door=>{
+  await test({where:'hall',near:'stairs'});await use(1.56);await test({where:'corridor'})
+  if(door==='bedroom'){
+   await p.reload();await test({where:'corridor',region:3,step:5})
+   await snap('12a-穿过二楼走廊')
+   await move('w',1.15);await move('a',.69)
+  }else{
+   await move('d',.635);await move('w',2.42)
+  }
+  await test({near:door});await use(1.56);await test({where:door==='bedroom'?'bed':'bridge'})
+ }
  const exit=async i=>{
   await test({near:'exit'});await tick(.1,true);await press('f');await test({modal:'dial'})
   if(phone){
@@ -66,10 +77,15 @@ async function run(browser,phone){
  await snap('02-稻草人的话');await done()
  await move('a',1.78);await move('w',2.14);await use(1.26);await move('w',1.17);await enter()
  await test({step:1});await tick(3.3);await snap('03-冷灶')
- await move('d',1.36);await use(1.54);await test({where:'bridge'});await move('w',.82);await test({near:'drive'})
+ await move('d',1.75);await move('w',2.96)
+ // The landing above the hearth must not offer ground-floor firewood.
+ await move('a',.61);await test({near:'stairs'});await move('d',.61)
+ await upstairs('bridge');await move('w',.82);await test({near:'drive'})
  await use(.6);await test({driving:false,heat:0,where:'bridge'});await snap('04-没有蒸汽')
- await move('s',1.14);await use(1.6);await test({where:'hall'})
- await move('w',1.31);await move('a',.25)
+ await move('s',1.14);await use(1.6);await test({where:'corridor',near:'bridge'})
+ await move('w',2.54);await move('d',.635);await test({near:'down'});await use(1.56)
+ await test({where:'hall',near:'stairs'})
+ await move('w',2.23);assert.ok((await state()).origin[1]<1.65)
  // Return to the hall by reloading the saved checkpoint. This also tests cold saves.
  await p.reload();await test({step:1,where:'hall',heat:0})
  await move('w',2.45);await test({near:'wood'});await use(.45);await test({step:2,page:1});await snap('05-取柴');await done()
@@ -89,7 +105,7 @@ async function run(browser,phone){
  if(!phone)await press('f')
  await test({modal:'',post:1})
  if(!phone){
-  await move('w',.587);await move('d',2.46);await test({near:'bridge'});await use(1.54)
+  await move('w',.53);await move('d',2.85);await move('w',2.96);await upstairs('bridge')
   await move('w',.83);await test({near:'drive'});await use(1.8,true)
   await test({where:'out',driving:true,cockpit:true});await snap('06aa-掌舵看邮站')
   await press('v');await tick(1.6,true);await test({view:0,driving:true})
@@ -121,13 +137,12 @@ async function run(browser,phone){
  await move('d',1.96)
  await move('w',2.45);await test({near:'heart'});await tick(2.95);await snap('12-炉中的心脏')
  await use(.6);await test({step:5});await done()
- await move('s',1.33);await move('d',1.76);await move('w',2.42)
- await test({near:'stairs'});await use(1.56);await test({where:'bed'})
+ await move('s',1.33);await move('d',1.76);await move('w',1.84);await upstairs('bedroom')
  await move('w',.85);await test({near:'restore'});await tick(.1,true);await use(.02,true);await tick(1.1)
  await snap('13-归还心脏');await tick(2.35);await snap('14-床头的羽翼');await done();await test({step:6})
  await test({near:'ribbon'});await use(1.4);await snap('14a-蓝缎带');await done()
- await move('s',1.4);await test({near:'back'});await use(1.65);await test({where:'hall'})
- await move('w',2.67);await test({near:'bridge'});await use(1.69)
+ await move('s',1.4);await test({near:'back'});await use(1.65);await test({where:'corridor',near:'bedroom',ribbon:true})
+ await move('w',1.32);await move('a',1.27);await test({near:'bridge'});await use(1.69)
  await test({region:3,dest:3,town:true,where:'bridge'})
  await move('w',.8);await test({region:0,dest:0,town:false,park:1,driving:false,near:'bell'});await tick(2.1,true);await use(.01,true);await tick(.79)
  await test({step:7,scene:'bell'});await snap('15-停战钟');await use(.01,true);await tick(3.5);await snap('16-战争结束');await tick(2.1);await snap('16a-鸽群');await done()

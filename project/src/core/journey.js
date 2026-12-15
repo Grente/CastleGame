@@ -1,4 +1,5 @@
 import {story} from '../story/story.js'
+import {landing,exits} from '../castle/interior.js'
 import {markKey} from '../story/progress.js'
 import {stop} from '../story/errands.js'
 import {hgt,setRegion} from '../world/land.js'
@@ -8,7 +9,8 @@ import {blocks} from '../world/paths.js'
 const {sin,cos,hypot,atan2,abs,min,max,PI}=Math
 export const clamp=(x,l=0,h=1)=>min(h,max(l,x)), smooth=x=>clamp(x)**2*(3-2*clamp(x)),mix=(x,y,u)=>x+(y-x)*u
 const onPier=(i,x,z)=>i===1&&x>=1.62&&x<=4.38&&z>=21&&z<=36
-const text={book:'翻阅手记',exit:'开门出去',stairs:'推门',back:'下楼',bridge:'推门',salon:'推门',drive:'掌舵驾驶',fire:'看炉火'}
+const text={book:'翻阅手记',exit:'开门出去',stairs:'进入二楼走廊',down:'回到客厅楼梯',bedroom:'进入卧室',back:'回到二楼走廊',bridge:'进入驾驶室',salon:'回到二楼走廊',drive:'掌舵驾驶',fire:'看炉火'}
+const returnDoor={down:'stairs',back:'bedroom',salon:'bridge'}
 const turn=(a,b)=>atan2(sin(b-a),cos(b-a))
 const damp=(dt,rate)=>1-Math.exp(-dt*rate)
 
@@ -22,7 +24,7 @@ export function journey(rooms,tip,lens,cue=()=>{}){
   try{const saved=JSON.parse(localStorage.getItem(markKey(i)));if(Array.isArray(saved)&&saved.length===3)return saved.map(Boolean)}catch{}
   return [false,false,false]
  })
- const g={lens,c,zone:'out',region:0,dest:0,driving:false,cockpit:false,atHelm:false,hatch:0,parked:false,park:0,open:0,view:0,angle:0,pitch:0,zoom:1,modal:'',fade:0,trans:null,book:0,stairs:0,
+ const g={lens,c,zone:'out',region:0,dest:0,driving:false,cockpit:false,atHelm:false,parked:false,park:0,open:0,view:0,angle:0,pitch:0,zoom:1,modal:'',fade:0,trans:null,book:0,
   // Both the town and the harbor use a fixed townhouse and the same red door.
   get town(){return this.region===2||this.region===3},get marks(){return marks[this.region]},get area(){return regions[this.region]}}
  const plot=g.story=story(g,tip)
@@ -73,9 +75,10 @@ export function journey(rooms,tip,lens,cue=()=>{}){
  function nearby(){
   const {x,z}=eye
   if(g.zone!=='out'){
-   const item=plot.nearby(x,z)
+   const room=rooms[g.zone],upstairs=g.zone==='hall'&&room.floor(x,z)===landing.height
+   const item=!upstairs&&plot.nearby(x,z)
    if(item)return item
-   let q=rooms[g.zone].points.filter(a=>hypot(a.x-x,a.z-z)<a.r)
+   let q=room.points.filter(a=>!!a.upstairs===upstairs&&hypot(a.x-x,a.z-z)<a.r)
     .sort((a,b)=>hypot(a.x-x,a.z-z)-hypot(b.x-x,b.z-z))[0]
    if(q?.id==='fire'&&plot.s.step===1)return {id:'wood',label:'拾取干柴'}
    return q?{...q,label:q.id==='drive'&&!plot.warm?'查看锅炉压力':q.id==='drive'&&g.town?'靠近船舵返回草坡':text[q.id]}:null
@@ -103,7 +106,7 @@ export function journey(rooms,tip,lens,cue=()=>{}){
  function look(da){g.angle+=da}
  function orient(a){g.angle=a;g.pitch=g.view===2?1.045:0;g.zoom=1}
  function transact(id,duration,move,after,apply=0.68){
-  const through=['door','exit','stairs','back','bridge','salon'].includes(id)
+  const through=Object.hasOwn(exits,id)
   g.trans={id,duration,move,after,apply,t:0,done:false,through};c.speed=c.pace=c.steering=0
   if(through||id==='drive'||id==='release'||id==='post')cue(id)
  }
@@ -115,7 +118,7 @@ export function journey(rooms,tip,lens,cue=()=>{}){
  }
  function drive(inCab=false){
   if(!plot.warm){plot.cold();return}
-  if(g.town){tip('小屋不能驾驶。进屋走近船舵即可回到草坡。',g.area.name);return}
+  if(g.town){tip('进屋上楼，穿过二楼走廊进右边的驾驶室，靠近船舵即可回到草坡。',g.area.name);return}
   footView=g.view
   g.view=inCab?1:g.view
   g.zone='out';g.parked=false;g.driving=true;g.atHelm=inCab;g.cockpit=g.view===1;orient(c.face)
@@ -128,8 +131,8 @@ export function journey(rooms,tip,lens,cue=()=>{}){
  }
  function pilot(){
   if(g.zone!=='out'){
-   if(['drive','bridge'].includes(nearby()?.id))use()
-   else tip('靠近船舵再按 E')
+   if(['drive','bridge','stairs'].includes(nearby()?.id))use()
+   else tip(g.zone==='bridge'?'靠近船舵再按 E':'二楼走廊尽头，右边带舵轮的门通往驾驶室')
    return
   }
   if(!g.driving){drive();if(g.driving)cue('drive');return}
@@ -187,37 +190,31 @@ export function journey(rooms,tip,lens,cue=()=>{}){
       ;[eye.x,eye.z]=world(x,z)
       g.open=smooth((s-.16)*2.8)
     },()=>arrive('hall',rooms.hall.spawn),.69)
+    return
   }
-  if(id==='exit'||id==='stairs'||id==='back'){
-   if(id==='exit'){
-    // Load the selected horizon before the latch moves.
-    g.parked=true;travelTo(g.dest)
-   }
+  if(id==='exit'){
+   // Load the selected horizon before the latch moves.
+   g.parked=true;travelTo(g.dest)
    const facing=atan2(eye.x-a.x,eye.z-a.z),old=g.angle
    g.zoom=1;g.pitch=0
-   let travel=id==='exit'?max(1.44,(1-g.park)*1.98):1.45
-   transact(id,travel,s=>{
-     g.angle=old+turn(old,id==='stairs'?0:facing)*smooth(s*2.3)
-     if(id==='stairs')g.stairs=smooth((s-.17)*2.86);else g.open=smooth((s-.17)*2.86)
+   transact(id,max(1.44,(1-g.park)*1.98),s=>{
+     g.angle=old+turn(old,facing)*smooth(s*2.3)
+     g.open=smooth((s-.17)*2.86)
    },()=>{
-    if(id==='exit'){
-      arrive('out',world(1.42,4.01),c.face+PI);if(g.view!==2)g.pitch=[.09,.122,-.126,-.049][g.region]
-    }
-    if(id==='stairs')arrive('bed',rooms.bed.spawn,.28)
-    if(id==='back'){arrive('hall',rooms.hall.points.find(a=>a.id==='stairs').stand,PI)}
+    arrive('out',world(1.42,4.01),c.face+PI);if(g.view!==2)g.pitch=[.09,.122,-.126,-.049][g.region]
    })
-  }
-  if(id==='bridge'||id==='salon'){
-   const enter=id==='bridge',old=g.angle
+  }else if(exits[id]){
+   const zone=exits[id],from=returnDoor[id],old=g.angle
    g.pitch=0;g.zoom=1
-   transact(id,1.35,s=>{
-    g.angle=old+turn(old,enter?-PI/2:PI)*smooth(s*2.8)
-    g.hatch=smooth((s-.17)*2.86)
+   transact(id,id==='bridge'||id==='salon'?1.35:1.45,s=>{
+    g.angle=old+turn(old,a.yaw??(from?PI:0))*smooth(s*2.8)
+    g.open=smooth((s-.17)*2.86)
    },()=>{
-    if(enter){
-     arrive('bridge',rooms.bridge.spawn)
-     if(g.town)tip('走近船舵，自动回到风之草坡',g.area.name,2.8)
-    }else arrive('hall',rooms.hall.points.find(q=>q.id==='bridge').stand,PI/2)
+    if(from){
+     const door=rooms[zone].points.find(q=>q.id===from)
+     arrive(zone,door.stand,door.yaw?door.yaw-PI:PI)
+    }else arrive(zone,rooms[zone].spawn,zone==='bed'?.28:0)
+    if(zone==='bridge'&&g.town)tip('走近船舵，自动回到风之草坡',g.area.name,2.8)
    })
   }
   if(id==='drive'&&g.town)return
@@ -307,7 +304,7 @@ export function journey(rooms,tip,lens,cue=()=>{}){
   g.park=clamp(g.park+(g.parked?1:-1)*dt/.99)
   g.fade=0
   g.book=clamp(g.book+(g.modal==='book'?1:-1)*dt*2.5)
-  g.open=max(0,g.open-dt*1.85);g.stairs=max(0,g.stairs-dt*1.85);g.hatch=max(0,g.hatch-dt*1.85)
+  g.open=max(0,g.open-dt*1.85)
   if(g.trans){
    const a=g.trans;a.t+=dt;let f=clamp(a.t/a.duration)
    const {through}=a
@@ -317,7 +314,7 @@ export function journey(rooms,tip,lens,cue=()=>{}){
     if(a.id==='door')fly(0,0,dt,false)
     if(f>=a.apply){
      a.done=true;a.after()
-     if(through)g.open=g.stairs=g.hatch=0
+     if(through)g.open=0
      else g.fade=1
     }
    }

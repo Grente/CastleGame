@@ -1,5 +1,19 @@
 import * as T from 'three'
 
+export const landing={doorZ:-3.537,standZ:-2.42,edge:-1.72,foot:1.12,height:2.013,stairX:4.548}
+export const bridgeDeck=5.45
+// Animation, live previews and movement all use the same door destinations.
+export const exits={door:'hall',exit:'out',stairs:'corridor',down:'hall',bedroom:'bed',back:'corridor',bridge:'bridge',salon:'corridor'}
+export const gallery={
+ seatX:-1.43,windows:[-2.39,2.39],
+ // Local +Z faces out of each doorway into the corridor.
+ doors:{
+  bedroom:{x:-2.59,z:0,yaw:Math.PI/2,r:1.62,stand:[-1.43,0]},
+  bridge:{x:1.32,z:-3.8,yaw:0,r:1.85,stand:[1.32,-2.64]},
+  down:{x:0,z:3.8,yaw:Math.PI,r:1.32,stand:[0,2.64]}
+ }
+}
+
 // Room-local [left, right, back, front, top]. The small clearance around a
 // solid keeps the near plane outside the furniture. Loose props stay passable.
 const spaces = {
@@ -14,27 +28,39 @@ const spaces = {
    [-5.4,-2.93,-3.9,-1.92,1.46],  // couch
    [-3.25,-.36,-3.9,-2.77,2.92],  // cupboards
    [-.56,2.82,-3.9,-1.94,4.75],   // hearth and chimney
-   [2.64,3.8,-3.9,-1.91,1.03],    // large pottery cluster
-   [3.64,4.01,-3.9,.43,2.94],     // stair rail
-   [3.95,5.4,-3.9,-3.16,4.35],    // landing door
+   [2.61,2.99,-3.9,-1.39,3.05],   // left edge of the landing
+   [2.69,4.01,-1.96,-1.39,3.05],  // balustrade above the pottery alcove
+   [3.64,4.01,landing.edge,landing.foot,2.94],
+   [2.64,5.4,-3.9,-3.13,4.55],    // stair door and wall
    [-5.4,-2.93,5.48,6.2,3.15],    // aft shelving
    [3.05,5.4,5.48,6.2,3.15]
   ],
   points:[
    {id:'exit',x:-1.35,y:1.18,z:6,r:1.9,stand:[-1.35,5.03]},
    {id:'book',x:-3.96,y:1.19,z:2.85,r:1.55,stand:[-3.25,3.94]},
-   {id:'bridge',x:5.1,y:1.41,z:3.22,r:2.18,stand:[3.66,3.22]},
    {id:'fire',x:1.1,y:.94,z:-2.54,r:1.87,stand:[1,-1.35]},
-   {id:'stairs',x:4.54,y:2.97,z:-2.8,r:1.21,stand:[4.54,-2.44]}
+   {id:'stairs',x:landing.stairX,y:landing.height+1,z:landing.doorZ,r:1.97,stand:[landing.stairX,landing.standZ],upstairs:true}
   ],
   floor(x,z){
    // Blend sideways onto the ramp and ease into both landings.
+   if(z<=landing.edge&&x>=2.99)return landing.height
    const side=T.MathUtils.smoothstep(x,3.64,4.01)
-   const u=T.MathUtils.clamp((.47-z)/3.73,0,1),edge=.08
+   const u=T.MathUtils.clamp((landing.foot-z)/(landing.foot-landing.edge),0,1),edge=.08
    const rise=u<edge ? u*u/(2*edge) :
      u>1-edge ? 1-edge-(1-u)**2/(2*edge) : u-edge/2
-   return 2.013*side*rise/(1-edge)
+   return landing.height*side*rise/(1-edge)
   }
+ },
+ corridor:{
+  bounds:[-2.7,2.7,-3.9,3.9],height:3.58,spawn:[0,2.4],
+  walls:[-2.25,2.25,-3.36,3.36],
+  solids:[
+   [-.52,.52,-3.9,-3.02,1.61], // vase beneath the round window
+   [1.87,2.7,-1.18,1.18,2.82], // bookcase
+   [gallery.seatX-1.08,gallery.seatX+1.08,-3.9,-3.01,1.04] // window seat
+  ],
+  points:Object.entries(gallery.doors).map(([id,door])=>({id,y:1.18,...door})),
+  floor(){return 0}
  },
  bridge:{
   bounds:[-3.45,3.45,-2.25,3.9],height:3.65,spawn:[0,2.28],

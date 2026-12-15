@@ -1,7 +1,7 @@
 import * as T from 'three'
+import {landing,gallery,exits} from '../castle/interior.js'
 import {clamp,smooth,mix} from './journey.js'
 const PI=Math.PI
-const exits={door:'hall',exit:'out',bridge:'bridge',salon:'hall',stairs:'bed',back:'hall'}
 
 // A second, live view is projected into the doorway in screen space. Its
 // final pose becomes the first view of the destination after crossing.
@@ -34,10 +34,12 @@ export function thresholds(renderer,g,cam,worlds,rig){
   door:opening(rig,1.42,2.82,2.78,0,.956,1.79),
   town:opening(rig,1.42,1.405,2.984,0,1.4,2.49),
   exit:opening(worlds.hall,-1.35,1.18,6.223,PI,1.36,2.33),
-  bridge:opening(worlds.hall,5.48,1.241,3.22,-PI/2,1.54,2.42),
-  stairs:opening(worlds.hall,4.548,3.034,-3.546,0,1.066,1.99),
+  stairs:opening(worlds.hall,landing.stairX,3.034,landing.doorZ-.009,0,1.066,1.99),
   back:opening(worlds.bed,1.95,1.18,5.312,PI,1.36,2.33),
   salon:opening(worlds.bridge,0,1.18,3.971,PI,1.36,2.33)
+ }
+ for(const [id,{x,z,yaw}] of Object.entries(gallery.doors)){
+  gates[id]=opening(worlds.corridor,x-.075*Math.sin(yaw),1.18,z-.075*Math.cos(yaw),yaw,1.34,2.33)
  }
  const start=cam.clone(),eye=cam.clone(),door=cam.clone()
  const point=new T.Vector3(),rot=new T.Quaternion(),at=new T.Vector3()
@@ -70,9 +72,17 @@ export function thresholds(renderer,g,cam,worlds,rig){
     pose(eye,x,y,z,tx,y-(g.town?-.8:1.55),tz,65+angle);break
    }
    case 'bridge':pose(eye,0,1.57,3.44-travel*.83,0,1.37,-1.51,64+angle);break
-   case 'salon':pose(eye,4.93-travel*.87,1.62,3.22,-2,1.17,1.43,66+angle);break
-   case 'stairs':pose(eye,1.83-travel*.42,1.58,4.77-travel*.74,.02,1.42,.14,63+angle);break
-   case 'back':pose(eye,4.54,3.54-travel*.44,-2.84+travel*.77,3.31,1.18,1.68,65+angle);break
+   case 'stairs':pose(eye,0,1.61,3.35-travel*.95,0,1.47,-3.76,65+angle);break
+   case 'down':pose(eye,landing.stairX,landing.height+1.57,-3.13+travel*.71,4.31,1.46,2.43,66+angle);break
+   case 'bedroom':pose(eye,1.83-travel*.42,1.58,4.77-travel*.74,.02,1.42,.14,63+angle);break
+   case 'salon':
+   case 'back':{
+    const {x,z,yaw,stand}=gallery.doors[id==='back'?'bedroom':'bridge']
+    const nx=Math.sin(yaw),nz=Math.cos(yaw)
+    pose(eye,mix(x+.39*nx,stand[0],travel),1.58,mix(z+.39*nz,stand[1],travel),
+     stand[0]+nx*5,1.28,stand[1]+nz*5,66+angle)
+    break
+   }
   }
  }
  function blend(a,b,f){

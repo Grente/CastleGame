@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import {walkSpace,doorway,journal} from './interior.js'
+import {walkSpace,doorway,journal,landing} from './interior.js'
 export function room(root,panes){
  const pi=Math.PI, sin=Math.sin,cos=Math.cos, V=T.Vector3,TAU=pi*2,white=0xffffff;
  let seed=4319;
@@ -80,21 +80,11 @@ export function room(root,panes){
  for(let i=0;i<32;i++)box(0,-.041,i*.345-3.83,11,.078,.338,pick([0x8d5139,0x965239,0xa1603e,0x88533e]),W,.008);
  box(0,2.55,-4.08,11,5.3,.17,0xe0b679,plaster);
  for(let k of [-1,1]){
-  // Right wall and skirting leave a 1.54 m opening for the bridge.
-  const end=k===1?2.45:6.5;
-  box(5.54*k,2.55,(end-4.5)/2,end+4.5,5.3,.15,0xb48562,plaster,0,[0,pi/2]);
-  box(5.41*k,.19,(end-4.5)/2,.17,.39,end+4.5,edge);
-  if(k===1){
-   const wallSeed=seed;
-   box(5.54,2.55,5.245,2.51,5.3,.15,0xb48562,plaster,0,[0,pi/2]);
-   box(5.54,3.83,3.22,1.54,2.74,.15,0xb48562,plaster,0,[0,pi/2]);
-   box(5.41,.19,5.245,.17,.39,2.51,edge);
-   seed=wallSeed;
-  }
+  box(5.54*k,2.55,1,11,5.3,.15,0xb48562,plaster,0,[0,pi/2]);
+  box(5.41*k,.19,1,.17,.39,11,edge);
   for(let i=0;i<5;i++){
    let z=i*2.36-3.76;
-   if(k===1&&i===3)box(5.38,4.02,z,.24,1.92,.27,dark);
-   else box(5.38*k,2.48,z,.24,5,.27,dark);
+   box(5.38*k,2.48,z,.24,5,.27,dark);
    box(0,4.8,z,11,.28,.32,dark)
    rod([k*5.32,3.68,z],[k*4.05,4.87,z],.18,edge,W,.21,4)
   }
@@ -489,25 +479,45 @@ export function room(root,panes){
   for(let i=0;i<w;i+=2)rect(i,0,1,h,'#ffecbd36')
  },512,768)
  const tapestry=phong(woven)
- shade(3.174,1.805,-3.98,2.21,3.061,A,black,[])
- shape(new T.PlaneGeometry(1.138,1.78),3.164,1.843,-3.727,white,tapestry)
- rod([2.47,2.763,-3.727],[3.842,2.763,-3.727],.033,brass,G)
+ // The horse tapestry now hangs on the uninterrupted right wall.
+ shade(5.44,1.91,2.14,2.21,3.061,A,black,[0,-pi/2])
+ shape(new T.PlaneGeometry(1.138,1.78),5.33,1.91,2.14,white,tapestry,[0,-pi/2])
+ rod([5.33,2.83,1.46],[5.33,2.83,2.82],.033,brass,G)
+ for(const z of [1.51,2.77])rod([5.33,2.83,z],[5.48,2.83,z],.036,brass,G)
  for(let j=0;j<23;j++){
-  let x=2.633+j*.049;
-  cyl(x,.9,-3.729,.012,.133,j%3?gold:red,F,.019,5)
-  if(j%3===0)ring(x,2.75,-3.726,.05,.012,brass,G,[0,pi/2],8)
+  let z=1.601+j*.049
+  cyl(5.33,.965,z,.012,.133,j%3?gold:red,F,.019,5)
+  if(j%3===0)ring(5.33,2.818,z,.05,.012,brass,G,[],8)
  }
  for(let [x,z,r,h,c] of [[3.311,-3.287,.22,.986,0x9e4831],[2.887,-3.272,.178,.746,0xb75635],[3.092,-2.954,.142,.387,0x629652],[3.423,-2.744,.17,.598,cyan],[2.952,-2.464,.206,.83,0xd78841]]){
    jar(x,.009,z,r,h,c)
    for(let s of [-1,1])pipe([[x+s*r*.422,h*.9,z],[x+s*r*.902,h*.92,z],[x+s*r*1.179,h*.812,z],[x+s*r*.821,h*.631,z]],r*.087,c,G,11)
    for(let y of [.46,.54])ring(x,h*y+.01,z,r,.01,gold,G)
  }
- // steps and midnight blue door
- const stairX=4.548;
+ // The top tread meets the landing outside the upstairs corridor.
+ const {stairX,edge:topZ,foot,height:floorY,doorZ}=landing
+ const tread=(foot-topZ)/12,rise=floorY/12
+ box(4.057,floorY-.148,-2.83,2.682,.201,2.22,edge,W)
+ for(let j=0;j<10;j++)box(4.057,floorY-.026,topZ-.111-j*.222,2.682,.052,.216,j%3?oak:0x905031,W,.005)
+ box(3.281,floorY-.122,topZ,1.136,.232,.116,edge,W,.014)
+ for(const x of [2.81,3.702]){
+  box(x,.89,-1.79,.133,1.78,.14,edge,W,.01)
+  box(x,.136,-1.79,.196,.262,.19,oak,W,.012)
+  box(x,1.801,-1.79,.192,.108,.198,oak,W,.012)
+ }
+ for(let j=0;j<=5;j++){
+  const x=2.80+j*.207
+  cyl(x,floorY+.399,topZ,.043,.816,edge,W)
+  ball(x,floorY+.43,topZ,.071,.105,.071,oak,W)
+  for(const dy of [.222,.643])cyl(x,floorY+dy,topZ,.054,.038,brass,G)
+ }
+ rod([2.78,floorY+.828,topZ],[3.84,floorY+.828,topZ],.067,oak,W)
+ rod([2.763,floorY+.828,topZ],[2.763,floorY+.828,-3.44],.06,oak,W)
+ for(const z of [topZ,-2.08,-2.46,-2.84,-3.24])box(2.754,floorY+.394,z,.068,.835,.068,edge,W)
  for(let j=0;j<12;j++){
-  let y=.165+j*.166,z=.117-j*.293;
-  box(stairX,y/2,z,1.506,y-.036,.296,edge,W)
-  box(stairX,y,z,1.58,.059,.346,oak,W,.017)
+  let y=rise*(j+1)-.0295,z=foot-(j+.5)*tread
+  box(stairX,y/2,z,1.506,y-.036,tread,edge,W)
+  box(stairX,y,z-.004,1.58,.059,tread+.046,oak,W,.017)
   box(stairX,y-.046,z+.137,1.58,.019,.064,brass,W,.008)
   for(let s of [-1,1]){
    let x=stairX+s*.712;
@@ -518,36 +528,119 @@ export function room(root,panes){
  }
  for(let s of [-1,1]){
   let x=stairX+s*.712;
-  rod([x,.974,.264],[x,2.848,-3.064],.074,oak,W,.074,12)
-  rod([x,.888,.264],[x,2.762,-3.064],.046,edge,W,.046,10)
-  box(x,.56,.234,.168,1.12,.168,edge,W,.021)
-  for(let y of [.08,.241,1.107])box(x,y,.234,.226,.062,.226,oak,W,.011)
-  ball(x,1.244,.234,.112,.111,.112,brass,G)
+  rod([x,.921,foot],[x,floorY+.884,topZ],.074,oak,W,.074,12)
+  rod([x,.835,foot],[x,floorY+.798,topZ],.046,edge,W,.046,10)
+  box(x,.56,foot,.168,1.12,.168,edge,W,.021)
+  for(let y of [.08,.241,1.107])box(x,y,foot,.226,.062,.226,oak,W,.011)
+  ball(x,1.244,foot,.112,.111,.112,brass,G)
+  box(x,floorY+.439,topZ,.119,.927,.119,edge,W,.018)
+  ball(x,floorY+.97,topZ,.089,.09,.089,brass,G)
  }
- box(stairX,.982,-3.516,1.506,2.046,.662,oak,W)
- box(stairX,3.109,-3.646,1.28,2.221,.167,dark,W,.071)
+ box(stairX,.90,-2.851,1.506,1.8,2.26,edge,W)
+ box(4.05,3.281,-3.658,2.67,2.57,.08,dark,W)
 
- const hallBuffers=buffers
+ // One deep green door, with an amber star set into the brass porthole.
+ const hallBuffers=buffers,landingSeed=seed
  buffers=new Map()
- for(let j=-3;j<=3;j++)box(stairX+j*.153,3.027,-3.537,.148,1.977,.066,0x2e5463,W,.015)
+ const green=0x28605b,pine=0x154143
+ box(stairX,3.034,doorZ-.027,1.04,1.965,.027,pine,W)
+ for(let j=-3;j<=3;j++)box(stairX+j*.149,3.034,doorZ,.146,1.972,.064,j%2?green:0x316963,W,.008)
  for(let s of [-1,1]){
-  box(stairX,3.055+s*.86,-3.477,1.061,.11,.079,edge,W,.018)
-  box(stairX,3.055+s*.86,-3.43,.992,.022,.032,brass,G)
+  box(stairX+s*.463,3.034,doorZ+.049,.111,1.966,.056,pine,W,.01)
+  box(stairX+s*.405,3.034,doorZ+.054,.017,1.816,.026,brass,G)
  }
- ball(stairX-.398,2.981,-3.382,.064,.067,.064,gold,G)
- cyl(stairX,3.498,-3.483,.199,.055,0xffd17a,L,.191,24,[pi/2])
- ring(stairX,3.498,-3.442,.201,.029,brass,G,[],28)
- for(let s of [-1,1])box(stairX,3.498,-3.408,.025,.398,.031,edge,W,.005,[0,0,s*.801])
- shade(stairX,3.498,-3.375,1.075,1.075,H,0xe27527,[])
+ for(const y of [2.145,2.803,3.923]){
+  box(stairX,y,doorZ+.056,.956,.102,.058,pine,W,.012)
+  box(stairX,y,doorZ+.086,.919,.019,.016,brass,G)
+  for(let s of [-1,1])ball(stairX+s*.46,y,doorZ+.085,.021,.021,.012,gold,G)
+ }
+ box(stairX,2.476,doorZ+.04,.674,.41,.034,pine,W,.012)
+ box(stairX,2.476,doorZ+.06,.603,.338,.034,green,W,.012)
+ box(stairX+.352,2.991,doorZ+.057,.082,.209,.047,brass,G,.015)
+ rod([stairX+.352,3.019,doorZ+.074],[stairX+.352,3.019,doorZ+.167],.032,brass,G)
+ ball(stairX+.352,3.019,doorZ+.171,.062,.062,.059,gold,G)
+ const glassY=3.383
+ cyl(stairX,glassY,doorZ+.053,.271,.045,0xffb550,L,.271,40,[pi/2])
+ ring(stairX,glassY,doorZ+.086,.278,.032,brass,G,[],40)
+ ring(stairX,glassY,doorZ+.102,.249,.009,gold,G,[],40)
+ const star=new T.Shape()
+ for(let i=0;i<16;i++){
+  const a=i*pi/8,r=i%2?.09:i%4?.177:.237
+  const x=r*cos(a),y=r*sin(a)
+  if(i)star.lineTo(x,y);else star.moveTo(x,y)
+ }
+ star.closePath()
+ shape(new T.ShapeGeometry(star),stairX,glassY,doorZ+.079,0xfff2ad,L)
+ const rays=star.getPoints(),point=v=>[stairX+v.x,glassY+v.y,doorZ+.086]
+ for(let i=1;i<rays.length;i++){
+  rod(point(rays[i-1]),point(rays[i]),.009,edge,G,.009,5)
+ }
+ shade(stairX,glassY,doorZ+.141,1.075,1.075,H,0xe27527,[])
+ // Pivot on the outside of the moulding to keep it clear of the jamb.
  const stairDoor=new T.Group(),doorPanel=new T.Group()
- stairDoor.position.set(stairX-.53,2.04,-3.537)
+ stairDoor.position.set(stairX-.53,2.04,doorZ+.091)
  doorPanel.position.copy(stairDoor.position).negate()
  stairDoor.add(doorPanel);root.add(stairDoor)
  finish(doorPanel);buffers=hallBuffers
- for(let s of [-1,1])box(stairX+s*.581,3.146,-3.485,.102,2.287,.196,oak,W,.02)
- box(stairX,4.219,-3.475,1.408,.195,.242,oak,W,.025)
+ for(const y of [2.145,2.803,3.923]){
+  cyl(stairX-.53,y,doorZ+.091,.025,.164,brass,G)
+  for(let s of [-1,1])ball(stairX-.53,y+s*.084,doorZ+.091,.026,.019,.026,gold,G)
+ }
+ for(const s of [-1,1]){
+  const x=stairX+s*.599
+  box(x,3.025,doorZ+.023,.132,2.024,.198,edge,W,.017)
+  box(x,3.012,doorZ+.127,.082,1.781,.026,oak,W,.007)
+  for(const y of [2.103,3.955]){
+   box(x,y,doorZ+.046,.132,.156,.224,edge,W,.019)
+   box(x,y,doorZ+.158,.134,.053,.022,brass,G,.006)
+  }
+  cyl(x,4.254,doorZ+.205,.058,.212,0xffdf96,L)
+  for(const y of [4.132,4.376])cyl(x,y,doorZ+.205,.075,.043,brass,G)
+  shade(x,4.254,doorZ+.28,.59,.68,H,0xf59736,[])
+ }
+ box(stairX,4.263,doorZ+.042,1.35,.452,.243,edge,W,.018)
+ box(stairX,4.515,doorZ+.044,1.395,.076,.271,oak,W,.013)
+ box(stairX,4.46,doorZ+.171,1.34,.02,.03,brass,G)
+ box(stairX,2.024,doorZ+.039,1.068,.022,.24,brass,G)
+ for(let s of [-1,1])box(stairX+s*.292,4.265,doorZ+.174,.342,.026,.026,brass,G,.006)
+ box(stairX,4.265,doorZ+.185,.152,.152,.051,brass,G,.008,[0,0,pi/4])
+ box(stairX,4.265,doorZ+.215,.099,.099,.021,green,W,.006,[0,0,pi/4])
+ // A framed view of the mountain lake fills the wall beside the landing.
+ const wallX=3.339
+ box(2.769,3.274,-3.508,.11,2.514,.206,edge,W,.012)
+ box(wallX,3.679,-3.561,1.031,1.589,.118,0xedc488,plaster)
+ box(3.283,4.514,-3.504,1.138,.104,.224,oak,W,.014)
+ for(let i=-3;i<=3;i++)box(wallX+.147*i,2.448,-3.562,.143,.87,.111,0x945538,W,.009)
+ for(const y of [2.095,2.872])box(wallX,y,-3.49,1.037,.127,.136,edge,W,.017)
+ const lake=tex(g=>{
+  const sky=g.createLinearGradient(0,0,0,512)
+  sky.addColorStop(0,'#357eaa');sky.addColorStop(.41,'#ffdf99')
+  sky.addColorStop(.61,'#e7bb78');sky.addColorStop(.62,'#83beaf');sky.addColorStop(1,'#2c6976')
+  g.fillStyle=sky;g.fillRect(0,0,384,512)
+  g.fillStyle='#fff4bc';g.beginPath();g.arc(233,149,46,0,TAU);g.fill()
+  const layer=(color,path)=>{g.fillStyle=color;g.fill(new Path2D(path))}
+  layer('#7d91a0','M0 192L80 128 153 211 207 193 249 225 320 155 384 217V295H0Z')
+  layer('#fff3d9','M43 158L80 128 119 171 87 153 84 166 71 148Z M281 194L320 155 354 188 318 174 316 184 308 176Z')
+  layer('#476d70','M0 201Q75 195 159 260L221 292 300 267 384 202V317H0Z')
+  layer('#819548','M0 259Q90 244 187 319H0Z M239 319Q306 278 384 276V319Z')
+  g.fillStyle='#fff5c6'
+  for(let i=0;i<12;i++)g.fillRect(233-29*R(),324+i*6,26+39*R(),1+3*R())
+  layer('#335948','M0 356Q86 365 187 455Q312 378 384 390V512H0Z')
+  for(let i=0;i<36;i++){
+   const x=R()*384,y=383+R()*125+70*sin(x*pi/384)
+   g.fillStyle=pick(['#fde087','#ffb465','#f5e9c0']);g.beginPath();g.arc(x,y,2+4*R(),0,TAU);g.fill()
+  }
+  g.lineWidth=4;g.strokeStyle='#394256'
+  g.stroke(new Path2D('M80 66Q92 65 100 74Q107 64 118 62 M124 93Q134 92 141 98Q149 89 156 90'))
+ },384,512)
+ box(wallX,3.663,-3.468,.866,1.115,.071,edge,W,.02)
+ box(wallX,3.663,-3.43,.797,1.045,.026,brass,G,.009)
+ box(wallX,3.663,-3.418,.758,1.002,.016,cream,plaster)
+ shape(new T.PlaneGeometry(.675,.9),wallX,3.663,-3.407,white,phong(lake))
+ seed=landingSeed
+ for(let i=0;i<15;i++)R() // Keep the grain offsets of the remaining furniture.
  for(let i=0;i<3;i++){
-  let z=-.57-i*1.12,y=.93+i*.61;
+  let z=.525-i*.759,y=1.437+i*.514;
   box(5.371,y+.73,z,.106,.79,.631,oak,W,.026)
   box(5.308,y+.73,z,.051,.693,.536,dark,W,.021)
   box(5.268,y+.73,z,.042,.629,.481,0xffdead,plaster)
@@ -568,7 +661,7 @@ export function room(root,panes){
    ball(x,y-.326,z,.047,.077,.047,gold,G)
    shade(x,y-.067,z+.156,1.446,1.446,H,0xf49c3a,[])
  }
- lantern(3.294,3.463,-2.914);lantern(-2.266,3.132,.223)
+ lantern(2.22,4.02,-1.81);lantern(-2.266,3.132,.223)
  // Aft gallery, navigation instruments and the log desk face the open aisle.
  const exitDoor=doorway(root,-1.35,6.105)
  const pages=journal(root,-3.96,.957,2.85,.43)
@@ -588,7 +681,7 @@ export function room(root,panes){
    clutter(x-.718,2.129+.64*i,5.915,7,.229)
   }
  }
- // Banners on the port wall, opposite the bridge.
+ // Banners on the port wall.
  for(let z of [-.168,3.294]){
   box(-5.232,2.162,z,.086,1.838,1.209,edge,W)
   shape(new T.PlaneGeometry(1.128,1.748),-5.179,2.162,z,white,tapestry,[0,pi/2])
@@ -610,80 +703,6 @@ export function room(root,panes){
   for(let h of [-.026,.026])box(-4.789,.98+r+h,2.609,.459,.016,.475,[red,cyan,edge,brass][j],F)
  }
  candle(-4.807,.963,3.079,.3,.062)
- // Bridge doorway. Local +Z faces into the hall, the hinge swings toward the hall.
- const bridgeFrame=new T.Group(),bridgeHinge=new T.Group(),bridgeLeaf=new T.Group();
- bridgeFrame.position.set(5.30,0,3.22);bridgeFrame.rotation.y=-pi/2;
- bridgeHinge.position.x=-.748;bridgeLeaf.position.x=.748;
- root.add(bridgeFrame);bridgeFrame.add(bridgeHinge);bridgeHinge.add(bridgeLeaf);
- const bridgeSeed=seed,navy=0x163543,teal=0x176474;
- buffers=new Map();
- // Recessed passage with a view past the opening door.
- box(0,2.51,-1,1.65,.13,2.1,edge);
- box(0,-.047,-1,1.65,.11,2.1,oak);
- box(0,.037,.008,1.62,.066,.37,brass,G,.015);
- box(0,.473,-1.97,1.61,.95,.1,teal);
- box(0,.94,-1.91,1.62,.095,.17,oak);
- shape(new T.PlaneGeometry(1.61,1.55),0,1.706,-1.97,white,panes);
- for(let s of [-1,1]){
-  box(.815*s,1.228,-1,.09,2.46,2.1,edge);
-  box(.738*s,1,-1,.065,.064,1.9,brass,G);
-  box(.55*s,1.71,-1.94,.054,1.55,.08,edge);
-  box(.881*s,1.268,-.033,.238,2.55,.37,dark,W,.027);
-  box(.884*s,1.25,.136,.171,2.5,.068,teal,W,.016);
-  for(let x of [.796,.969])box(x*s,1.252,.16,.031,2.5,.05,gold,G,.008);
-  for(let y of [.145,2.367]){
-   box(.883*s,y,.027,.297,.256,.361,edge,W,.023);
-   box(.883*s,y,.186,.278,.095,.047,brass,G,.015);
-   ball(.883*s,y,.211,.027,.027,.017,gold,G);
-  }
-  for(let y of [.47,.84,1.21,1.58,1.95])ball(.885*s,y,.174,.022,.022,.015,gold,G);
-  cyl(.902*s,2.73,.116,.088,.248,0xffdd96,L);
-  for(let y of [2.59,2.87])cyl(.902*s,y,.116,.106,.063,brass,G);
-  shade(.902*s,2.73,.225,.72,.84,H,0xf59736,[]);
- }
- box(0,2.74,-.044,2.105,.584,.36,dark,W,.048);
- box(0,3.033,-.021,2.248,.112,.4,oak,W,.03);
- box(0,2.965,.161,2.136,.036,.039,gold,G,.008);
- // Inlaid lintel above the wheel medallion.
- for(const s of [-1,1]){
-  box(.418*s,2.724,.147,.529,.028,.036,brass,G,.008);
-  box(.746*s,2.724,.15,.074,.074,.044,gold,G,.008,[0,0,pi/4]);
- }
- box(0,2.724,.145,.229,.229,.046,brass,G,.013,[0,0,pi/4]);
- box(0,2.724,.174,.178,.178,.029,navy,P,.01,[0,0,pi/4]);
- ball(0,2.724,.193,.058,.058,.024,0x58bbba,G);
- finish(bridgeFrame);
- // Painted planks, raised beading and a cast wheel medallion.
- box(0,1.253,-.033,1.498,2.39,.074,navy,W,.019);
- for(let i=-3;i<=3;i++)box(i*.213,1.253,.015,.208,2.36,.047,i%2?teal:0x226e78,W,.011);
- for(let s of [-1,1]){
-  box(.681*s,1.249,.052,.111,2.371,.07,navy,W,.013);
-  box(.617*s,1.265,.073,.019,2.19,.023,brass,G,.005);
- }
- for(let y of [.174,.83,2.341]){
-  box(0,y,.056,1.37,.107,.063,navy,W,.013);
-  box(0,y,.087,1.29,.028,.019,brass,G,.005);
-  cyl(-.733,y,.076,.039,.19,brass,G);
-  for(let s of [-1,1])ball(.675*s,y,.091,.021,.021,.013,gold,G);
- }
- box(0,.501,.052,1.08,.408,.038,navy,W,.027);
- box(0,.501,.075,1.02,.343,.048,teal,W,.026);
- cyl(0,1.588,.056,.514,.052,navy,P,.514,48,[pi/2]);
- ring(0,1.588,.082,.505,.016,brass,G,[],48);
- ring(0,1.588,.11,.328,.039,gold,G,[],40);
- for(let i=0;i<8;i++){
-  const a=pi*i/4,ray=r=>[cos(a)*r,1.588+sin(a)*r,.11];
-  rod(ray(.059),ray(.432),.025,gold,G,.017,10);
-  ball(...ray(.427),.034,.034,.034,gold,G);
- }
- cyl(0,1.588,.104,.101,.081,brass,G,.101,24,[pi/2]);
- ball(0,1.588,.147,.069,.069,.035,0x58bbba,G);
- box(.536,1.073,.063,.095,.238,.054,brass,G,.028);
- rod([.536,1.11,.083],[.536,1.11,.177],.036,gold,G);
- rod([.536,1.11,.177],[.351,1.11,.177],.029,gold,G,.034,12);
- ball(.351,1.11,.177,.041,.041,.041,brass,G);
- finish(bridgeLeaf);buffers=hallBuffers;
- seed=bridgeSeed;
  for(let i=0;i<22;i++)R() // former steering stand's wood grain offsets
  lantern(3.602,3.192,3.078);lantern(-4.102,3.1,2.57)
  function finish(parent){
@@ -705,7 +724,7 @@ export function room(root,panes){
  }
  const flame=light(X,.927,Z+.098,0xff771b,0,3);
  flame.color.set(0xff771b);
- const key=light(-3.881,2.494,-2.877,0xffebbf,8.5,7),ambient=light(-1.714,2.767,.893,0xffd69c,5,6),stairLamp=light(3.393,3.176,-2.845,0xffbe73,5,5.8);
+ const key=light(-3.881,2.494,-2.877,0xffebbf,8.5,7),ambient=light(-1.714,2.767,.893,0xffd69c,5,6),stairLamp=light(3.632,3.678,-2.016,0xffce91,5,5.8);
  light(.159,3.227,4.903,0xffd799,6.15,7)
  const sun=new T.DirectionalLight(0xffe5b2,1.49);
  sun.position.set(-4.973,4.545,2.248);
@@ -717,8 +736,7 @@ export function room(root,panes){
   fire:{eye:[1.1,1.25,-.74],at:[1.1,.9,-2.75],fov:37},
   stairs:{eye:[3.014,1.742,2.064],at:[3.82,1.943,-2.4],fov:49}
  }
- function update(t,night=0,doorOpen=0,bookOpen=0,stairsOpen=0,bridgeOpen=0,heat=1,woodTaken=false){
-  bridgeHinge.rotation.y=-1.47*bridgeOpen
+ function update(t,night=0,doorOpen=0,bookOpen=0,stairsOpen=0,heat=1,woodTaken=false){
   exitDoor(doorOpen)
   stairDoor.rotation.y=-1.453*stairsOpen
   pages(bookOpen,t)

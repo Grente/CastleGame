@@ -41,7 +41,7 @@ export function story(g,tip){
  const needsDesk=()=>s.step===3&&s.post===0||s.step===4&&!s.bound
  function briefing(){
   if(s.step===3&&s.post===0)return '绕到餐桌左边，在摊开的手记旁拿起红蜡封的信。'
-  if(s.step===3&&s.post===1)return '去船舵前按 E 掌舵，也可以在户外按 C。向北驶进邮站的金色光圈，城堡会自动停驻。'
+  if(s.step===3&&s.post===1)return '从客厅右侧上楼，推开星芒门，走到走廊尽头。圆窗右边的舵轮门通往驾驶室。靠近船舵按 E，也可在户外按 C。向北驶入邮站的金色光圈，城堡会自动停驻。'
   if(s.step===3&&s.post===2)return '靠近北坡邮筒旁的阿榛，把信亲手交给她。'
   if(s.step===4&&!s.bound)return '将四封回信带到一层左边的书桌旁。按 E 把四张信纸拼在一起。'
   if(s.step===6&&!s.ribbon)return '床边的矮书桌上有一条蓝缎带，拿上它去修补钟绳。'
@@ -121,7 +121,7 @@ export function story(g,tip){
   if(id==='letter'&&s.step===3&&s.post===0){
    s.post=1
    say('letter',['未寄出的信','“阿榛，别再把信退回来了。就算找不到收信人，也请替我在每一扇门外留一盏灯。”','带上信','获得红蜡封信件'],
-    ['火灵','北坡的邮筒还在。去右边握住船舵，朝北开进金色光圈，我来帮你停稳。','去送信'])
+    ['火灵','北坡的邮筒还在。去二楼走廊尽头，圆窗右边挂着舵轮的那间就是驾驶室。你朝北开进金色光圈，我来帮你停稳。','去送信'])
   }else if(id==='mail'){
    if(s.post===2){
     s.post=3
@@ -201,21 +201,26 @@ export function story(g,tip){
    return {x,z,y:g.c.y+4.76,name:'城堡红门',task:!g.parked?'到红门下放下楼梯':near?'走上楼梯，推开红门':step===3&&s.post===3?'回城堡，转动门盘换个颜色':'回到城堡'}
   }
   if(g.zone==='bed'&&step===6&&!s.ribbon)return {...ribbon,name:'蓝缎带',task:'取走床边书上的蓝缎带'}
-  if(g.zone==='bed')return step===5?{...bedside,name:'床尾',task:'走到床边，把心脏还给他'}:room('back','下楼','推开身后的门下楼')
+  if(g.zone==='bed')return step===5?{...bedside,name:'床尾',task:'走到床边，把心脏还给他'}:room('back','二楼走廊',s.ribbon?'出卧室左转，去走廊尽头敲钟':'推门回到二楼走廊')
   if(g.zone==='bridge'&&s.post===1)return room('drive','船舵','掌舵前往北坡邮站')
-  if(g.zone==='bridge')return step===6&&s.ribbon?{...bell,name:'停战钟',task:'走到船舵左侧，敲响停战钟'}:room('salon','门','从身后的门离开')
+  if(g.zone==='bridge')return step===6&&s.ribbon?{...bell,name:'停战钟',task:'走到船舵左侧，敲响停战钟'}:room('salon','二楼走廊','推门回到二楼走廊')
+  const toBed=step===5||step===6&&!s.ribbon
+  const toBridge=step===3&&s.post===1||step===6&&s.ribbon
+  if(g.zone==='corridor'){
+   if(toBed)return room('bedroom','卧室','找走廊中段左侧的月牙蓝门')
+   if(toBridge)return room('bridge','驾驶室','到走廊尽头，推开圆窗右侧的舵轮门')
+   return room('down','客厅楼梯','从走廊入口回客厅')
+  }
+  if(toBed||toBridge)return room('stairs','二楼走廊',toBed?'上楼推开星芒门，去卧室':'上楼推开星芒门，去驾驶室')
   if(step<=1)return {...wood,name:'干柴',task:'拾取炉台右侧的干柴'}
   if(step===2)return {...home,name:'冷灶',task:'靠近炉膛，添柴生火'}
   if(needsDesk())return {...desk,name:'书桌',task:s.post===0?'去左边的书桌取信':'在左边的书桌拼合四封回信'}
-  if(step===3&&s.post===1)return room('bridge','舵轮门','推开右侧船舵门，去掌舵送信')
   if(step===3&&s.post===2)return room('exit','红门','出门把信交给阿榛')
   if(step===3){
    const i=next(),a=regions[i]
    return room('exit','四色门',lit(g.dest)?'去红门旁，转到'+a.tint+'色':'从红门去'+a.name)
   }
   if(step===4)return {...home,name:'心脏',task:'靠近炉台，接过心脏'}
-  if(step===5||step===6&&!s.ribbon)return room('stairs','楼梯','沿右侧楼梯上楼，推开蓝门')
-  return room('bridge','舵轮门','推开右边有船舵的门')
  }
  function dialText(i){
   if(s.step!==3)return regions[i].caption

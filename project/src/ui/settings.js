@@ -41,6 +41,9 @@ const styles = `
 #settingsPanel .danger{background:#ffb7a0;color:#562c20}
 #settingsPanel p{line-height:1.85;white-space:normal;color:#dfecdf;margin:10px 0;font-size:15px}
 #settingsPanel #settingsError{color:#ffc2aa}
+#gameBuild{display:flex;align-items:center;justify-content:center;gap:14px;margin:10px 0 -11px;color:#aecbc6;font-size:12px}
+#gameVersion{letter-spacing:.06em}
+#gameBuild #reloadGame{min-height:36px;padding:0 8px;color:#ffdc9a;font-size:13px}
 @media(max-width:480px){
  #settingsPanel{padding:21px 18px 18px}
  #settingsPanel h2{font-size:24px;margin-bottom:14px}
@@ -81,6 +84,7 @@ export function settingsPanel(g, svg, command) {
             <button id="restart">${svg('reset')}重置游戏进度</button>
             <button id="resume" class="primary">继续游戏</button>
           </footer>
+          <div id="gameBuild"><span id="gameVersion"></span><button id="reloadGame" hidden>重新加载</button></div>
         </div>
         <div id="settingsConfirm" hidden>
           <p id="settingsWarning"></p>
@@ -89,6 +93,22 @@ export function settingsPanel(g, svg, command) {
         </div>
       </section>
     </div>`)
+
+  $('gameVersion').textContent = '版本 ' + document.querySelector('meta[name="game-version"]').content
+  if (location.protocol === 'https:' || location.protocol === 'http:') {
+    const reloadGame = () => {
+      const url = new URL(location.href)
+      url.searchParams.set('_fresh', String(Date.now()))
+      location.replace(url.href)
+    }
+    $('reloadGame').hidden = false
+    $('reloadGame').onclick = reloadGame
+    // History can restore a complete running page without contacting Nginx.
+    // Normal navigation and switching tabs should not trigger a second load.
+    window.addEventListener('pageshow', event => {
+      if (event.persisted && navigator.onLine) reloadGame()
+    })
+  }
 
   let pending, fromSettings = false
   const rows = chapters.map((name, index) => {

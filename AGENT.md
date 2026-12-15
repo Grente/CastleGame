@@ -25,7 +25,7 @@ npm --prefix project run test:browser
 | `project/src/main.js`、`frame.html` | 场景装配、输入、每帧更新与渲染，以及页面结构和基础样式 |
 | `project/src/core/` | `journey.js` 管移动和交互，`camera.js` 管视角，`thresholds.js`、`windows.js` 管门后预览与窗外实景 |
 | `project/src/world/` | `regions.js` 地区定义，`paths.js` 道路与阻挡，`land.js` 地形、天空和地图装载，`maps/` 各地独有景物 |
-| `project/src/castle/` | 城堡、老城和港湾小屋外观、客厅、卧室、船舵、炉火。交互点、房间边界与碰撞集中在 `interior.js` |
+| `project/src/castle/` | 城堡、老城和港湾小屋外观、客厅、二楼走廊、卧室、驾驶室、炉火。门的去向、交互点、房间边界与碰撞集中在 `interior.js` |
 | `project/src/actors/` | `dandy.js` 稻草人，`folk.js` 邮差、面包师、观星老人和小狗 |
 | `project/src/story/` | `story.js` 主线，`progress.js` 章节起点和重置，`errands.js` 位置及触发条件，`post-office.js` 道具与人物调度，其他文件负责彩蛋、心脏、风灯和停战演出 |
 | `project/src/ui/`、`audio/` | 地图、门盘、任务面板、印记手记、配乐与提示音 |
@@ -35,7 +35,9 @@ npm --prefix project run test:browser
 
 ## 运行机制与易错点
 
-[main.js](project/src/main.js) 的 `frame()` 推进状态与镜头，`draw()`、`paint()` 渲染。四个场景是室外 `out`、客厅 `hall`、卧室 `bed` 和驾驶室 `bridge`。四张户外地图共用 `out`。
+[main.js](project/src/main.js) 的 `frame()` 推进状态与镜头，`draw()`、`paint()` 渲染。四张户外地图共用 `out`。室内有客厅 `hall`、二楼走廊 `corridor`、卧室 `bed` 和驾驶室 `bridge` 四个场景。
+
+客厅楼梯顶的星芒门 `stairs` 通往走廊。中段左侧的月牙蓝门 `bedroom` 通往卧室，尽头圆窗右侧的舵轮门 `bridge` 通往驾驶室。出口 `back` 和 `salon` 返回对应门前。走廊入口 `down` 回到客厅楼梯口。实景门靠图案辨认，地图和任务提示保留房间名称。
 
 - `g.zone` 是当前空间，`g.region` 是实际地图，`g.dest` 是门盘选中的目的地。转盘选色与推门换地图分开发生。地图索引依次是 0 草坡、1 湖畔、2 老城、3 港湾，门盘顺时针顺序为 `[0, 1, 3, 2]`。
 - 徒步直接控制镜头锚点。徒步和驾驶共用相对于镜头的移动向量。W/S 前后，A/D 横移，斜向速度归一化，拖动画面改变朝向。没有玩家模型，仍受家具、建筑与水岸碰撞限制。放梯和推门分两次互动。V 循环切换三种视角，拖动调整俯仰，滚轮或双指控制缩放。
@@ -54,13 +56,13 @@ npm --prefix project run test:browser
 
 | 根目录命令 | 用途 |
 | --- | --- |
-| `npm --prefix project test` | 24 种点灯顺序、旧存档、地标可达性、驾驶与碰撞。直接加载源码 |
+| `npm --prefix project test` | 24 种点灯顺序、旧存档、地标可达性、走廊导航、驾驶与碰撞、门廊间隙。直接加载源码 |
 | `npm --prefix project run test:browser` | 桌面和手机竖屏模拟，检查移动、视角、室内、投喂及断网运行 |
 | `npm --prefix project run test:audio` | 离线检查键盘和触屏互动的声音输出、独立静音、偏好保存和背景音乐 |
 | `npm --prefix project run test:story` | 走通三章、重开和存档。追加 `-- desktop` 或 `-- mobile` 可只测一种尺寸 |
 | `npm --prefix project run test:settings` | 设置菜单、重玩已解锁章节、取消与完整重置、其他存储键保护 |
 | `npm --prefix project run test:move` | 视角、键盘及摇杆平移、斜向速度、拖动驾驶 |
-| `npm --prefix project run test:doors` | 双向开门、三种视角、老城靠舵回草坡 |
+| `npm --prefix project run test:doors` | 双向开门、走廊往返、三种视角、老城靠舵回草坡 |
 | `npm --prefix project run test:helm` | 实时时钟下验证旧存档、靠舵、掌舵和离舵 |
 | `npm --prefix project run test:secrets` | 四地彩蛋、通关后线索与计数、七星石和结局回放 |
 | `npm --prefix project run test:play` | 实时操作稻草人对话、地图、进屋和翻书 |
