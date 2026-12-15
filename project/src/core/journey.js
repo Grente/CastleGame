@@ -1,7 +1,7 @@
 import {story} from '../story/story.js'
 import {landing,exits} from '../castle/interior.js'
 import {markKey} from '../story/progress.js'
-import {stop} from '../story/errands.js'
+import {stop,howl} from '../story/errands.js'
 import {hgt,setRegion} from '../world/land.js'
 import {regions,LIMIT,inLake,scarecrow} from '../world/regions.js'
 import {townProps} from '../world/maps/oldtown.js'
@@ -28,6 +28,11 @@ export function journey(rooms,tip,lens,cue=()=>{}){
   // Both the town and the harbor use a fixed townhouse and the same red door.
   get town(){return this.region===2||this.region===3},get marks(){return marks[this.region]},get area(){return regions[this.region]}}
  const plot=g.story=story(g,tip)
+ function placeHowl(){
+  // Include the bent elbow, the moving coat and the camera's near plane.
+  rooms.hall.addSolid([howl.x-.61,howl.x+.61,howl.z-.55,howl.z+.55,1.94])
+ }
+ if(plot.finished)placeHowl()
  function travelTo(i){
   if(i===g.region)return
   harbors[g.region]={x:c.x,z:c.z,face:c.face}
@@ -76,7 +81,7 @@ export function journey(rooms,tip,lens,cue=()=>{}){
   const {x,z}=eye
   if(g.zone!=='out'){
    const room=rooms[g.zone],upstairs=g.zone==='hall'&&room.floor(x,z)===landing.height
-   const item=!upstairs&&plot.nearby(x,z)
+   const item=(g.zone!=='hall'||room.floor(x,z)===0)&&plot.nearby(x,z)
    if(item)return item
    let q=room.points.filter(a=>!!a.upstairs===upstairs&&hypot(a.x-x,a.z-z)<a.r)
     .sort((a,b)=>hypot(a.x-x,a.z-z)-hypot(b.x-x,b.z-z))[0]
@@ -168,6 +173,7 @@ export function journey(rooms,tip,lens,cue=()=>{}){
   if(id==='land'){park();return}
   if(id==='approach'){tip(a.label,'红门在楼梯尽头',2.6);return}
   if(plot.act(id)){
+    if(id==='promise')placeHowl()
     if(plot.scene)cue(plot.scene)
     else if(id.startsWith('stone'))cue('stone',Number(id.slice(5)))
     return
@@ -354,6 +360,6 @@ export function journey(rooms,tip,lens,cue=()=>{}){
   if(room==='out'&&saved.post===2&&i===0)arrive('out',[5.75,-26.92],-.46)
   else if(room==='out')arrive('out',world(1.42,4.01),c.face+PI)
   else arrive(room,rooms[room].spawn,room==='bed'?.28:0)
- }else arrive('out',world(1.42,52))
+ }else arrive('out',world(1.42,48))
  return Object.assign(g,{nearby,scanCrow,elevation,pilot,switchCab,look,parkAction:park,use,tick,local,world,ground,rooms})
 }

@@ -141,9 +141,9 @@ export function settingsPanel(g, svg, command) {
     $('settingsTitle').innerHTML = svg('gear') + '游戏设置'
     syncSound()
     rows.forEach((button, index) => {
-      const current = index === plot.chapter && !plot.peace
+      const current = index === plot.chapter && !plot.finished
       const locked = index > plot.chapter
-      const label = locked ? '未开启' : current ? '本章' : index === plot.completed - 1 ? '上一章' : '已完成'
+      const label = locked ? '未开启' : current ? '本章' : !plot.finished && index === plot.completed - 1 ? '上一章' : '已完成'
       button.disabled = locked
       button.setAttribute('aria-current', String(current))
       button.innerHTML = '<span>' + chapterNo[index] + '</span><b>' + chapters[index] + '</b><small>' + label + '</small>' + svg(locked ? 'lock' : 'right')

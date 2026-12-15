@@ -2,7 +2,7 @@ import * as T from 'three'
 import {clamp,mix,smooth} from './journey.js'
 import {hgt} from '../world/land.js'
 import {scarecrow} from '../world/regions.js'
-import {people} from '../story/errands.js'
+import {people,fallingStar,howl} from '../story/errands.js'
 import {finaleCamera} from '../story/beacons.js'
 import {townBlocks} from '../world/maps/oldtown.js'
 import {harborWalls} from '../world/maps/harbor.js'
@@ -152,8 +152,15 @@ export function cameras(g,cam,hearth){
   const interior=g.zone!=='out',driving=g.driving,fire=g.modal==='fire'||g.story.scene==='ignite',zoneChanged=oldZone!==g.zone||oldCab!==g.cockpit
   const portrait=clamp((1.13-cam.aspect)/.67)
   const aimYaw=g.cockpit?shortTurn(c.face,g.angle):g.angle+(g.view===0?.042*sin(idle*.199)*smooth(idle):0)
-  const shot=g.story.finale?(g.story.pageNo===2?'flags':'breakfast'):g.story.scene==='ignite'?'':g.story.scene
-  const cut=['flags','breakfast'].includes(lastScene)||['flags','breakfast'].includes(shot)||shot==='bell'&&g.zone!=='bridge'
+  let shot=g.story.scene
+  if(g.story.finale)shot=g.story.pageNo===2?'flags':'breakfast'
+  if(shot==='ignite')shot=''
+  if(shot==='promise'&&g.story.pageNo===2)shot='reunion'
+  // A direct camera move from behind Howl to his close-up crosses his face.
+  const cut=shot!==lastScene&&(
+   ['flags','breakfast','howl','reunion'].includes(lastScene)||
+   ['flags','breakfast','howl','reunion'].includes(shot)||
+   shot==='bell'&&g.zone!=='bridge'||g.zone!=='hall'&&(lastScene==='promise'||shot==='promise'))
   if(cut)shift=null
   const switched=once&&!cut&&!zoneChanged&&(oldDrive!==driving||oldFire!==fire||lastScene!==shot)
   lastScene=shot
@@ -241,6 +248,18 @@ export function cameras(g,cam,hearth){
    finaleCamera(cam,g.story.lightAt(g.region),g.region,g.story.sceneAge,portrait)
   }else if(shot==='breakfast'){
    show(...hearth.eye,...hearth.at,mix(hearth.fov,52,portrait))
+  }else if(shot==='ring'){
+   show(-2.57+.21*portrait,1.93,3.49+.12*portrait,-3.5,1.44,2.95,40+18*portrait)
+  }else if(shot==='star'){
+   const {x,z}=fallingStar,h=hgt(x,z)
+   show(x+.58+.11*portrait,h+1.65,z-1.98-.36*portrait,x,h+1.34,z,42+14*portrait)
+  }else if(shot==='promise'){
+   show(1.31,1.34,-.61+.38*portrait,1.28,.88,-2.61,40+14*portrait)
+  }else if(shot==='reunion'||shot==='howl'){
+   const entering=shot==='reunion'
+   const d=(entering?2.25-.23*smooth(g.story.sceneAge/4):1.48)+.25*portrait
+   const a=entering?.02:-.44
+   show(howl.x+d*sin(a),1.61,howl.z+d*cos(a),howl.x-(entering?.22:0)*(1-portrait),entering?1.38:1.49,howl.z,39+17*portrait)
   }else if(shot==='letter'||shot==='assemble'){
    show(-2.24+portrait*.42,1.93+portrait*.3,3.69+portrait*.24,-3.52,1.41,2.96,44+portrait*26)
   }else if(shot==='ribbon'){

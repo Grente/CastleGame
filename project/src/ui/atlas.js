@@ -3,6 +3,7 @@ import {paths,blocks,villageTrail} from '../world/paths.js'
 import {lambs} from '../world/maps/pasture.js'
 import {hgt} from '../world/land.js'
 import {landing,gallery} from '../castle/interior.js'
+import {howl} from '../story/errands.js'
 
 const {cos,sin,PI,abs,hypot,min,max,round,floor,exp}=Math,TAU=2*PI
 const clamp=(v,a,b)=>max(a,min(b,v))
@@ -343,12 +344,13 @@ export function atlas(game,toggle){
  function markers(){
   let list=baseMarkers()
   const goal=game.story.goal()
+  if(game.zone==='hall'&&game.story.finished)list.push({...howl,name:'哈尔',kind:'crow'})
   if(game.story.canTravel&&outdoors()){
    const p=game.story.lightAt(game.region)
    if(goal?.name!=='风灯')list.push({...p,name:game.story.lit(game.region)?'风灯 · 已点亮':'风灯',kind:game.story.lit(game.region)?'gold':'pin'})
   }
   if(goal?.x!==undefined){
-   list=list.filter(q=>hypot(q.x-goal.x,q.z-goal.z)>.08)
+   list=list.filter(q=>hypot(q.x-goal.x,q.z-goal.z)>.15)
    list.push({...goal,kind:'quest',name:goal.name==='风灯'?game.area.tint+'色风灯':goal.name})
   }
   return list
@@ -356,8 +358,8 @@ export function atlas(game,toggle){
  function draw(){
   if(game.modal)return
   const p=position(),a=game.angle
-  const {step,mask,heard,post,bound,ribbon}=game.story.s
-  const tag=[p.x,p.z,game.c.x,game.c.z,a,game.zone,game.region,game.driving,game.marks.join(''),step,mask,heard,post,bound,ribbon,game.parked,smallZoom].join(',')
+  const {step,mask,heard,post,bound,ribbon,homecoming}=game.story.s
+  const tag=[p.x,p.z,game.c.x,game.c.z,a,game.zone,game.region,game.driving,game.marks.join(''),step,mask,heard,post,bound,ribbon,homecoming,game.parked,smallZoom].join(',')
   if(prev===tag)return
   prev=tag
   const k=smallZoom*(outdoors()?1.83:12.5)

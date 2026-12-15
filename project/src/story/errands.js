@@ -3,6 +3,8 @@
 export const stop={x:-3,z:-32,r:5.8}
 export const desk={x:-3.89,y:1.34,z:2.92}
 export const ribbon={x:2.01,y:1.31,z:.72}
+export const fallingStar={x:-31.8,z:21.6}
+export const howl={x:2.84,z:-.30}
 export const people={
  mail:{x:6.8,z:-29,name:'邮差阿榛',face:-.3},
  dog:{x:8.36,z:-28.34,name:'阿榛的小狗',face:-.56},

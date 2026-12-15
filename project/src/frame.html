@@ -2,7 +2,7 @@
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="game-version" content="__GAME_VERSION__">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#234858"><title>风之草坡 · 自由探索</title>
+<meta name="theme-color" content="#234858"><title>移动城堡</title>
 <style>
 :root{--paper:#fff9df;--gold:#ffda87;--glass:#112f38a1;--pad:clamp(22px,2.7vw,56px);--bottom:max(32px,env(safe-area-inset-bottom));font:15px/1.45 "Microsoft YaHei","PingFang SC",sans-serif;color:var(--paper)}
 *{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -170,7 +170,7 @@ h2{margin:5px 0 20px;font:600 26px KaiTi,serif;letter-spacing:.15em}
 <body>
 <div id="shade"></div><div id="wash"></div>
 <main id="ui">
-<div id="status"><canvas id="binnacle" width="216" height="216" aria-label="方向与周围地标"></canvas><div><span id="local">风之草坡</span><div id="state">漫游 · 第三人称</div><div id="signals" aria-label="旅行印记"><span></span><span></span><span></span></div></div></div>
+<div id="status"><canvas id="binnacle" width="216" height="216" aria-label="方向与周围地标"></canvas><div><span id="local" hidden></span><div id="state">漫游 · 第三人称</div><div id="signals" aria-label="旅行印记"><span></span><span></span><span></span></div></div></div>
 <div id="tools">
 <div class="glass" id="weather">
 <button class="on" title="晴昼" data-icon="sun" aria-pressed="true"></button>
@@ -224,7 +224,7 @@ h2{margin:5px 0 20px;font:600 26px KaiTi,serif;letter-spacing:.15em}
 <p><b>W A S D</b>W 前进，S 后退，A/D 左右平移。W+A 向左前方走，按住 Shift 加速</p>
 <p><b>V</b>第一人称 → 第三人称 → 俯视，驾驶时第一人称位于窗前</p>
 <p><b>G</b>切换俯瞰角度，上下拖动调整俯仰，滚轮拉近或拉远</p>
-<p><b>J</b>查看三章进度和四地回信</p>
+<p><b>J</b>查看四章进度和四地回信，通关后可查看彩蛋线索</p>
 <p><b>C</b>生火后驾驶或离舵。老城和港湾的小屋固定，靠近船舵自动回草坡</p>
 <p><b>P</b>落脚放梯，或收梯启程</p>
 <p><b>E</b>放梯后走上平台，再按 E 进屋。上楼推开星芒门。走廊中段左侧的月牙蓝门通往卧室，尽头圆窗右侧的舵轮门通往驾驶室。靠近船舵按 E 掌舵</p>
@@ -254,7 +254,7 @@ h2{margin:5px 0 20px;font:600 26px KaiTi,serif;letter-spacing:.15em}
     </g>
     <path fill="none" stroke="#ffe7ac" stroke-linecap="round" d="M17 94q35-13 77 2 42-17 79-4M21 44q5-2 8 3 2-6 8-6m110-15q4-1 7 3 2-5 7-6"/>
   </svg>
-  <b>风之草坡</b><span>正在加载，请稍后…</span><i aria-hidden="true"></i>
+  <b>移动城堡</b><span>正在加载，请稍后…</span><i aria-hidden="true"></i>
 </div>
 <!--license-->
 <script>

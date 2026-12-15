@@ -19,9 +19,9 @@ const localModules = {
           : require.resolve(name)
       return { path: file, namespace: 'app' }
     })
-    build.onLoad({ filter: /\.mp3$/, namespace: 'app' }, ({ path: file }) => ({
+    build.onLoad({ filter: /\.(mp3|bin|webp)$/, namespace: 'app' }, ({ path: file }) => ({
       contents: fs.readFileSync(file),
-      loader: 'binary'
+      loader: file.endsWith('.webp') ? 'dataurl' : 'binary'
     }))
     build.onLoad({ filter: /.*/, namespace: 'app' }, ({ path: file }) => ({
       contents: read(file),

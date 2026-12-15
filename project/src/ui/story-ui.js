@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {bridgeDeck} from '../castle/interior.js'
-import {chaptersUI} from './chapters.js'
+import {badges,chaptersUI} from './chapters.js'
 import {chapterNo,chapters} from '../story/story.js'
 import {bits,secrets} from '../story/errands.js'
 const $=id=>document.getElementById(id)
@@ -12,6 +12,7 @@ const icons={
  heart:'<path d="M12 21 3 12a5.6 5.6 0 0 1 8-8l1 1 1-1a5.6 5.6 0 0 1 8 8Z"/><path d="m3 12 5-1 2-3 3 7 2-4 6 1"/>',
  bell:'<path d="M9 20q3 5 6 0M5 12V9a7 7 0 0 1 14 0v3l3 5H2zM12 2V1M6 14h12"/>',
  star:'<path d="M12 1c0 7 5 11 11 11-6 0-11 4-11 11C12 16 7 12 1 12 7 12 12 8 12 1Z"/>',
+ ring:'<path d="m7 5 2-3h6l2 3-5 5zM7 5h10"/><path d="M9 8a7 7 0 1 0 6 0"/>',
  feather:'<path d="M3 22 18 7M7 18l-1-4 2-5 9-7 5-1-1 8-3 1 1 2-5 4z"/>'
 }
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+icons[k]+'</svg>'
@@ -67,8 +68,7 @@ const styles=`
  #storyTalk{padding-bottom:8px}#talkBox{padding:9px 18px}#speech{font-size:16px;margin:4px 0}
 }
 `
-const titles=['torch','lamp','heart']
-const sceneIcons={crow:'feather',wood:'torch',ignite:'torch',lamp:'lamp',heart:'heart',restore:'heart',bell:'bell'}
+const sceneIcons={crow:'feather',wood:'torch',ignite:'torch',lamp:'lamp',heart:'heart',restore:'heart',bell:'bell',ring:'ring',promise:'heart',howl:'feather'}
 const guides=[
  '山那边传来警报，城堡的烟囱一点动静也没有。从牧场沿小路上坡，可以找城堡右边的稻草人问路，也可以直接到红门下放梯，走上去再推门。',
  '城堡失去了蒸汽。走到炉台前，找右边用红布扎好的小捆干柴。',
@@ -77,7 +77,7 @@ const guides=[
  '四封回信都到了。走到炉边，接过火灵手里的心脏。',
  '小心捧着他的心，从客厅右侧上楼，推开星芒门。走廊中段左侧有一扇带月牙的蓝门，推门进入卧室，走到床边。',
  '带上缎带，出卧室左转，沿走廊走到尽头。推开圆窗右边的舵轮门，拉动船舵左侧的钟绳，让两岸同时听见停战的约定。',
- '钟声传到了海峡两岸。战争已经结束，四扇门都还为你开着。去看看风灯上的白旗吧。'
+ '回到一层客厅，随时可以在炉边找到哈尔。四扇门也都还开着，去看看风灯上的白旗，找找各地的彩蛋吧。'
 ]
 export function storyUI(g,command){
  const root=$('ui'),plot=g.story,s=plot.s
@@ -97,6 +97,7 @@ export function storyUI(g,command){
  $('storyLog').onclick=e=>{if(e.target===$('storyLog'))command('escape')}
  const book=chaptersUI(g,icon,guides)
  $('endAgain').onclick=()=>command('replay')
+ $('homeAgain').onclick=()=>command('replayHome')
  const up=new T.Vector3(0,1,0),point=new T.Vector3()
  let last=''
  function refresh(touch){
@@ -119,20 +120,20 @@ export function storyUI(g,command){
   }
  }
  function draw(cam){
-  const goal=plot.goal(),tag=[goal?.task,s.step,s.mask,g.driving,s.post,s.bound,s.ribbon,s.secrets,g.region,g.zone].join()
+  const goal=plot.goal(),tag=[goal?.task,s.step,s.mask,g.driving,s.post,s.bound,s.ribbon,s.homecoming,s.secrets,g.region,g.zone].join()
   const marker=$('goalPoint')
   marker.hidden=true
   if(tag!==last){
    last=tag
    const chapter=plot.chapter
-   if(plot.peace){
+   if(plot.finished){
     const count=bits(s.secrets),local=g.zone==='out'&&!(s.secrets&(1<<g.region))
     $('questIcon').innerHTML=icon('star')
-    $('questTitle').textContent='三章完结 · 彩蛋 '+count+'/'+secrets.length
+    $('questTitle').textContent='四章完结 · 彩蛋 '+count+'/'+secrets.length
     $('questText').textContent=count===secrets.length?'四地彩蛋已集齐':local?secrets[g.region].hint:'翻开手记，看看四地的线索'
     $('quest').title='查看彩蛋线索与回信（J）'
    }else{
-    $('questIcon').innerHTML=icon(titles[chapter])
+    $('questIcon').innerHTML=icon(badges[chapter])
     $('questTitle').textContent=chapterNo[chapter]+' · '+chapters[chapter]+(chapter===1?'　'+plot.count+'/4':'')
     $('questText').textContent=goal?.task
    }

@@ -20,7 +20,7 @@ async function check(browser, phone) {
     if (localStorage.getItem('otherGame')) return
     localStorage.setItem('otherGame', 'untouched')
     localStorage.setItem('meadow.fourLetters.v1', JSON.stringify({
-      zone: 'out', region: 3, step: 7, mask: 15, post: 3, bound: true, ribbon: true, stars: 127, secrets: 15
+      zone: 'out', region: 3, step: 7, mask: 15, post: 3, bound: true, ribbon: true, homecoming: 3, stars: 127, secrets: 15
     }))
     for (const suffix of ['1','map.1','map.2','map.3']) {
       localStorage.setItem('meadow.stamps.' + suffix, '[true,false,true]')
@@ -73,10 +73,24 @@ async function check(browser, phone) {
   await back()
   assert.ok(await page.locator('#settingsHome').isVisible())
   await back()
-  assert.equal((await state()).story.step, 7)
+  assert.equal((await state()).story.complete, 4)
   await open()
-  await click('[data-chapter="3"]')
+  await click('[data-chapter="4"]')
   let a = await confirm()
+  assert.equal(a.where, 'hall')
+  assert.equal(a.story.chapter, 4)
+  assert.equal(a.story.complete, 3)
+  assert.equal(a.story.homecoming, 0)
+  assert.equal(a.howlVisible, false)
+  assert.ok(a.story.bound && a.story.ribbon && a.story.mask === 15)
+  assert.equal(a.story.secrets, 15)
+  assert.equal(a.story.stars, 127)
+  assert.deepEqual(a.marks, [true, false, true])
+  await open()
+  assert.match(await page.locator('[data-chapter="4"]').innerText(), /本章/)
+  assert.match(await page.locator('[data-chapter="3"]').innerText(), /上一章/)
+  await click('[data-chapter="3"]')
+  a = await confirm()
   assert.equal(a.where, 'hall')
   assert.equal(a.story.step, 4)
   assert.ok(a.story.bound && !a.story.ribbon && a.story.mask === 15)
@@ -85,6 +99,7 @@ async function check(browser, phone) {
   assert.doesNotMatch(await page.locator('#questPage').innerText(), /彩蛋|追踪/)
   await press('Escape')
   await open()
+  assert.ok(await page.locator('[data-chapter="4"]').isDisabled())
   await page.waitForTimeout(420)
   await page.screenshot({ path: path.join(dir, '游戏设置.jpg'), quality: 92 })
   for (const index of [2, 1]) {
@@ -115,7 +130,7 @@ async function check(browser, phone) {
   const keys = await page.evaluate(() => Object.keys(localStorage))
   assert.deepEqual(keys, ['otherGame'])
   assert.deepEqual(errors, [])
-  console.log('PASS', viewport, 'settings, pause, chapters 3/2/1, cancel, reset, storage isolation')
+  console.log('PASS', viewport, 'settings, pause, chapters 4/3/2/1, cancel, reset, storage isolation')
   await page.close()
 }
 

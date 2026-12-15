@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict'
-import { Vector3 } from 'three'
+import { PerspectiveCamera } from 'three'
 import { walkSpace } from '../../src/castle/interior.js'
+import { howl } from '../../src/story/errands.js'
 import { regions, inLake } from '../../src/world/regions.js'
 import { cottageBlocks, lambs } from '../../src/world/maps/pasture.js'
 
 // Only the foliage textures need a canvas at import time.
 globalThis.document = { createElement: () => ({ getContext: () => new Proxy({}, { get: () => () => {} }) }) }
 const { journey } = await import('../../src/core/journey.js')
+const { cameras } = await import('../../src/core/camera.js')
 const { hgt } = await import('../../src/world/land.js')
 delete globalThis.document
 globalThis.matchMedia = () => ({ matches: false })
@@ -19,13 +21,17 @@ Object.defineProperty(globalThis, 'localStorage', { value: {
 }, configurable: true })
 function load() {
   const rooms = Object.fromEntries(['hall', 'corridor', 'bed', 'bridge'].map(zone => [zone, walkSpace(zone)]))
-  return journey(rooms, () => {}, { position: new Vector3() })
+  return journey(rooms, () => {}, new PerspectiveCamera())
 }
 
 const opening = load()
 const start = opening.lens.position
 assert.ok(hgt(start.x, start.z) < opening.c.y - 5, 'Start in the valley below the castle')
+assert.ok(Math.abs(start.z-opening.c.z-48)<.01, 'Start a little farther up the village trail')
 assert.ok(lambs.length && cottageBlocks.length)
+for (const [x,z] of lambs) {
+  assert.ok(Math.hypot(x-start.x,z-start.z)>=12, 'Keep grazing sheep away from the starting point')
+}
 for (const [x, z] of [...lambs, ...cottageBlocks]) {
   assert.ok(hgt(x, z) < opening.c.y - 5, `Pasture above the valley at ${x}, ${z}`)
 }
@@ -262,7 +268,8 @@ assert.ok(east < corridor.walls[1] && east > 0, 'The bookcase blocks the wall ac
 // Load active quests from the corridor, including both sides of the ribbon pickup.
 for (const [step, post, ribbon, target] of [
   [1, 0, false, 'down'], [3, 1, false, 'bridge'], [3, 3, false, 'down'],
-  [5, 3, false, 'bedroom'], [6, 3, false, 'bedroom'], [6, 3, true, 'bridge']
+  [5, 3, false, 'bedroom'], [6, 3, false, 'bedroom'], [6, 3, true, 'bridge'],
+  [7, 3, true, 'down']
 ]) {
   localStorage.setItem(checkpoint, JSON.stringify({
     zone: 'corridor', region: 0, step, post, ribbon, mask: step >= 4 ? 15 : 0
@@ -272,3 +279,32 @@ for (const [step, post, ribbon, target] of [
   assert.equal(resumed.story.goal()?.id, target, 'Corridor target at step ' + step)
 }
 console.log('PASS saved corridor objectives before and after taking the ribbon')
+
+// The player and the camera must clear Howl, without blocking the stove
+// or offering a conversation through the stair railing above him.
+for (const homecoming of [0, 3]) {
+  localStorage.setItem(checkpoint, JSON.stringify({
+    zone: 'hall', step: 7, mask: 15, homecoming
+  }))
+  const game = load()
+  const [x, z] = game.rooms.hall.move(howl.x, 2, 0, -2.8)
+  if (!homecoming) {
+    assert.ok(z < howl.z)
+    continue
+  }
+  assert.ok(z > howl.z)
+  game.lens.position.set(x, 1.55, z)
+  assert.equal(game.nearby()?.id, 'howl')
+  game.lens.position.set(1, 1.55, -1.35)
+  assert.equal(game.nearby()?.id, 'fire')
+  game.lens.position.set(4.21, 3.25, -1.2)
+  assert.notEqual(game.nearby()?.id, 'howl')
+  // Looking back from the stove used to put the camera inside the raised sleeve.
+  game.lens.position.set(1.2, 1.55, -.38)
+  game.angle = Math.PI / 2
+  game.pitch = -.18
+  const cam = new PerspectiveCamera(54, 1.6, .039, 330)
+  cameras(game, cam, null).tick(1 / 30, 0)
+  assert.ok(cam.position.x < howl.x - .5, 'Camera clears the moving elbow')
+}
+console.log('PASS Howl occupies the hall only after the promise, with separate stair and stove interactions')

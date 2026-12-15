@@ -4,19 +4,20 @@ export const storyKey = 'meadow.fourLetters.v1'
 export const markKey = i => i === 0 ? 'meadow.stamps.1' : 'meadow.stamps.map.' + i
 
 // Prepare chapter entry points without mutating the current playthrough.
-// The second chapter begins at the green door and the third in the hall.
+// The second chapter begins at the green door, later ones in the hall.
 export function chapterStart(state, index) {
-  const unlocked = state.bound ? 2 : state.post === 3 ? 1 : 0
+  const unlocked = state.step === 7 ? 3 : state.bound ? 2 : state.post === 3 ? 1 : 0
   if (!Number.isInteger(index) || index < 0 || index > unlocked) return null
   return {
-    step: [0, 3, 4][index],
+    step: [0, 3, 4, 7][index],
     post: index === 0 ? 0 : 3,
-    mask: index === 2 ? 15 : 0,
-    bound: index === 2,
+    mask: index >= 2 ? 15 : 0,
+    bound: index >= 2,
     heard: index !== 0,
-    ribbon: false,
+    ribbon: index === 3,
+    homecoming: 0,
     region: 0,
-    zone: index === 2 ? 'hall' : 'out',
+    zone: index >= 2 ? 'hall' : 'out',
     stars: state.stars,
     secrets: state.secrets
   }

@@ -1,12 +1,12 @@
 import {regions,scarecrow} from '../world/regions.js'
 import {hgt} from '../world/land.js'
-import {stop,desk,ribbon,people,secrets,bits,encounter} from './errands.js'
+import {stop,desk,ribbon,people,secrets,bits,encounter,fallingStar,howl} from './errands.js'
 
 import {readStory, restartProgress, storyKey as key} from './progress.js'
 const {hypot}=Math
-export const chapters=['荒野上的炉火','门上的颜色','心脏的归还']
-export const chapterNo=['第一章','第二章','第三章']
-export const themes=['点燃冷灶，送出第一封信','用同一扇门，去四个地方','把心脏还给他，把战争停下来']
+export const chapters=['荒野上的炉火','门上的颜色','心脏的归还','星光指引的归途']
+export const chapterNo=['第一章','第二章','第三章','第四章']
+export const themes=['点燃冷灶，送出第一封信','用同一扇门，去四个地方','把心脏还给他，把战争停下来','循着戒指的光，把哈尔带回家']
 export const lamps=[
  {x:3.36,z:10.36,name:'稻草人旁',speaker:'牧羊人',text:'我把羊赶下山了。山口的门今晚开着，两边的孩子都能来我家睡。'},
  {x:1.19,z:19.55,name:'木栈桥头',speaker:'摆渡人',text:'我把最后一条船推下了水。只要对岸也亮着灯，我就过去接人。'},
@@ -29,14 +29,18 @@ export function story(g,tip){
  s.post=Number.isInteger(s.post)?Math.max(0,Math.min(3,s.post)):s.step>=3?3:0
  s.bound=s.bound??(s.step>=4)
  s.ribbon=s.ribbon??(s.step>=6)
+ // Step 7 still means peace everywhere in the world. Old endings start at
+ // the desk, with the lamps, discoveries and unlocked doors intact.
+ if(s.step!==7||!Number.isInteger(s.homecoming)||s.homecoming<0||s.homecoming>3)s.homecoming=0
  s.stars=(s.stars|0)&127;s.secrets=((s.secrets|0)&14)|(s.stars===127?1:0)
  let age=0,echo=false
  let heat=s.step>=3?1:0,lines=[],focus='',talkAt=0,canSave=true
  const count=()=>lamps.filter((_,i)=>s.mask&(1<<i)).length
  const lit=i=>!!(s.mask&(1<<i))
  const next=()=>!lit(g.dest)?g.dest:lamps.findIndex((_,i)=>!lit(i))
- const chapter=()=>s.post<3?0:!s.bound?1:2
- const completed=()=>s.step===7?3:chapter()
+ const chapter=()=>s.step===7?3:s.post<3?0:!s.bound?1:2
+ const finished=()=>s.step===7&&s.homecoming===3
+ const completed=()=>finished()?4:chapter()
  const canTravel=()=>s.step>=3&&s.post===3
  const needsDesk=()=>s.step===3&&s.post===0||s.step===4&&!s.bound
  function briefing(){
@@ -45,6 +49,11 @@ export function story(g,tip){
   if(s.step===3&&s.post===2)return '靠近北坡邮筒旁的阿榛，把信亲手交给她。'
   if(s.step===4&&!s.bound)return '将四封回信带到一层左边的书桌旁。按 E 把四张信纸拼在一起。'
   if(s.step===6&&!s.ribbon)return '床边的矮书桌上有一条蓝缎带，拿上它去修补钟绳。'
+  if(s.step===7)return [
+   '回一楼客厅，绕到餐桌左边。哈尔留在书桌上的戒指，正朝着红门发光。',
+   '在客厅红门旁转动门盘，选蓝色去繁花湖畔。沿小路向西走，接住花藤凉亭前的流星。',
+   '带着星光回到一楼炉台，在火灵身旁呼唤哈尔的名字。'
+  ][s.homecoming]
  }
  function atPost(){
   return g.driving&&g.region===0&&s.step===3&&s.post===1&&Math.hypot(g.c.x-stop.x,g.c.z-stop.z)<stop.r
@@ -59,7 +68,7 @@ export function story(g,tip){
   if(s.step===4)return 8
   if(s.step===5)return 9
   if(s.step===6)return s.ribbon?11:10
-  return 12
+  return 12+s.homecoming
  }
  function save(){
   s.region=g.region;s.zone=g.zone
@@ -92,6 +101,11 @@ export function story(g,tip){
  function nearby(x,z){
   const within=(p,r)=>hypot(p.x-x,p.z-z)<r
   if(g.zone==='hall'){
+   if(s.step===7){
+    if(s.homecoming===0&&within(desk,1.96))return {id:'ring',label:'戴上哈尔的指路戒指'}
+    if(s.homecoming===2&&within(home,2.02))return {id:'promise',label:'在炉边呼唤哈尔'}
+    if(finished()&&within(howl,1.7)&&hypot(howl.x-x,howl.z-z)<hypot(home.x-x,home.z-z))return {id:'howl',label:'和哈尔说话'}
+   }
    if(needsDesk()&&within(desk,1.96))return {id:s.post===0?'letter':'assemble',label:s.post===0?'取走红蜡封的信':'拼合四封回信'}
    if(s.step===1&&(within(wood,1.66)||within(home,1.73)))return {id:'wood',label:'拾取干柴'}
    if(s.step===2&&within(home,2.02))return {id:'ignite',label:'添柴，点燃冷灶'}
@@ -100,6 +114,8 @@ export function story(g,tip){
   if(g.zone==='bed'&&s.step===5&&within(bedside,1.96))return {id:'restore',label:'把心脏还给他'}
   if(g.zone==='bed'&&s.step===6&&!s.ribbon&&within(ribbon,1.76))return {id:'ribbon',label:'拾起蓝缎带'}
   if(g.zone==='bridge'&&s.step===6&&s.ribbon&&within(bell,1.99))return {id:'bell',label:'系上缎带，敲响停战钟'}
+  if(g.zone==='out'&&!g.driving&&g.region===1&&s.step===7&&s.homecoming===1&&within(fallingStar,2.85))
+   return {id:'star',label:'接住花丛中的流星'}
   if(g.zone==='out'&&!g.driving&&canTravel()&&s.step===3&&!lit(g.region)&&within(lamps[g.region],3.65))
    return {id:'lamp',label:'点亮'+regions[g.region].tint+'色风灯'}
   if(g.zone==='out'&&!g.driving)return encounter(g,s,x,z)
@@ -114,9 +130,18 @@ export function story(g,tip){
  function ending(){
   say('bell',['四地的回音','第一声，钟楼应和。第二声，海面安静了。第三声刚响，对岸也传来了钟声。','望向窗外','停战钟已敲响'],
    ['战争结束了','白旗升起，鸽群飞过屋顶，船队转向了家乡。今天，四个地方都能听见同一个好消息。','回到炉边'],
-   ['火灵','今天轮到我做早饭了。鸡蛋给你，蛋壳留给我，好吗？','继续自由探索','三章完结 · 四盏风灯长明'])
+   ['火灵','我把早饭做好了。哈尔飞去给最后一艘船引路，船都靠岸了，他的那份还在这儿呢。你看，书桌上有什么在发光？',echo?'结束回放':'去看看戒指','第三章完成 · 四盏风灯长明'])
  }
- function replay(){if(s.step===7){echo=true;ending()}}
+ function homecoming(){
+  say('promise',['苏菲','哈尔，那天你接住了流星，今天换我接住你。往亮着炉火的地方走吧，我在这里等你。','伸出戴着戒指的手','炉火映亮了戒指'],
+   ['哈尔','苏菲，原来我小时候在花海里听见的，就是你的声音。我回来了。咦，平底锅里还给我留了一个鸡蛋？',echo?'结束回放':'欢迎回家','第四章完成 · 哈尔留在了客厅'])
+ }
+ function replay(home=false){
+  if(s.step!==7||home&&!finished())return
+  echo=true
+  if(home)homecoming()
+  else ending()
+ }
  function act(id){
   if(id==='letter'&&s.step===3&&s.post===0){
    s.post=1
@@ -178,17 +203,36 @@ export function story(g,tip){
     ['魔法师','两岸都签了停战书，可钟绳断了。床边的书上有条蓝缎带，带上它去修好钟绳吧。','找蓝缎带'])
   }else if(id==='bell'&&s.step===6&&s.ribbon){
    s.step=7;ending()
+  }else if(id==='ring'&&s.step===7&&s.homecoming===0&&g.zone==='hall'){
+   s.homecoming=1
+   say('ring',['指路戒指','信纸下面压着一枚戒指。你刚戴上它，蓝宝石就亮了。一线微光越过餐桌，落在门盘的蓝色那一格。','问问火灵','获得哈尔的指路戒指'],
+    ['火灵','我们解开契约以后，哈尔的旧魔法也快用完了。瞧，戒指指向了我们初遇的那片花海。去湖边的花藤凉亭找找吧！','去繁花湖畔'])
+  }else if(id==='star'&&s.step===7&&s.homecoming===1&&g.region===1&&g.zone==='out'&&!g.driving){
+   s.homecoming=2
+   say('star',['花海里的流星','星光碰到戒指的一瞬间，你看见少年哈尔站在花丛里。那是很久以前，他把心交给火灵的夜晚。','听听风里的声音','流星落进了戒指'],
+    ['苏菲','我想起来了。那时我隔着漫天流星，答应过要在未来与他相见。他还在找那扇门……我要回炉边，告诉他家在哪里。','把星光带回城堡'])
+  }else if(id==='promise'&&s.step===7&&s.homecoming===2&&g.zone==='hall'){
+   s.homecoming=3;homecoming()
+  }else if(id==='howl'&&finished()&&g.zone==='hall'){
+   say('howl',['哈尔',[
+    '你听，羊铃响了。要是今天不赶路，我们就把窗户都打开，在这里晒一下午太阳吧。',
+    '花藤凉亭旁边那片花海，我小时候常去。下次一起去吧，带上野餐篮，走慢一点。',
+    '钟楼又报时了。以前我听到钟响就得出门，现在只要记得把水壶从炉子上拿下来。',
+    '刚才港口有一艘船向我们鸣笛。船长认得这扇红门，还说下次会捎些橘子来。'
+   ][g.region],'陪他坐一会儿'])
   }else return false
   return true
  }
  function goal(){
   const indoor=g.zone!=='out',step=s.step
   const room=(id,name,task=name)=>({...g.rooms[g.zone].points.find(p=>p.id===id),name,task})
-  if(step===7)return null
+  if(finished())return null
   if(g.driving&&s.post===1)return {...stop,y:hgt(stop.x,stop.z)+6.5,name:'北坡邮站',task:'驶入北坡邮站的金色光圈'}
   if(g.driving)return {name:'停驻',task:'停驻放梯，再下车继续旅程'}
   if(!indoor){
    const e=g.lens.position,[x,z]=g.world(1.42,4.1),near=hypot(e.x-x,e.z-z)<6
+   if(step===7&&s.homecoming===1&&g.region===1)
+    return {...fallingStar,y:hgt(fallingStar.x,fallingStar.z)+2.42,name:'流星',task:'去花藤凉亭前接住流星'}
    if(step===0&&!s.heard&&!near&&!g.parked)
     return {...scarecrow,y:hgt(scarecrow.x,scarecrow.z)+3.9,name:'稻草人',task:'上坡找城堡右边的稻草人'}
    if(step===3&&s.post===1)return {x,z,y:g.c.y+5,name:'掌舵',task:'按 C 或点「驾驶」，送信去北坡'}
@@ -201,7 +245,7 @@ export function story(g,tip){
    return {x,z,y:g.c.y+4.76,name:'城堡红门',task:!g.parked?'到红门下放下楼梯':near?'走上楼梯，推开红门':step===3&&s.post===3?'回城堡，转动门盘换个颜色':'回到城堡'}
   }
   if(g.zone==='bed'&&step===6&&!s.ribbon)return {...ribbon,name:'蓝缎带',task:'取走床边书上的蓝缎带'}
-  if(g.zone==='bed')return step===5?{...bedside,name:'床尾',task:'走到床边，把心脏还给他'}:room('back','二楼走廊',s.ribbon?'出卧室左转，去走廊尽头敲钟':'推门回到二楼走廊')
+  if(g.zone==='bed')return step===5?{...bedside,name:'床尾',task:'走到床边，把心脏还给他'}:room('back','二楼走廊',step===6&&s.ribbon?'出卧室左转，去走廊尽头敲钟':'推门回到二楼走廊')
   if(g.zone==='bridge'&&s.post===1)return room('drive','船舵','掌舵前往北坡邮站')
   if(g.zone==='bridge')return step===6&&s.ribbon?{...bell,name:'停战钟',task:'走到船舵左侧，敲响停战钟'}:room('salon','二楼走廊','推门回到二楼走廊')
   const toBed=step===5||step===6&&!s.ribbon
@@ -221,8 +265,14 @@ export function story(g,tip){
    return room('exit','四色门',lit(g.dest)?'去红门旁，转到'+a.tint+'色':'从红门去'+a.name)
   }
   if(step===4)return {...home,name:'心脏',task:'靠近炉台，接过心脏'}
+  if(step===7){
+   if(s.homecoming===0)return {...desk,name:'指路戒指',task:'到左侧书桌拿起指路戒指'}
+   if(s.homecoming===1)return room('exit','四色门',g.dest===1?'推开红门，去繁花湖畔':'到红门旁，把门盘转到蓝色')
+   return {...home,name:'炉火',task:'带着星光，在炉边呼唤哈尔'}
+  }
  }
  function dialText(i){
+  if(s.step===7&&s.homecoming===1&&i===1)return '戒指的光指向花藤凉亭'
   if(s.step!==3)return regions[i].caption
   return lamps[i].name+'的风灯  ·  '+(lit(i)?'已点亮':'等待火种')
  }
@@ -230,7 +280,7 @@ export function story(g,tip){
  return {
   s,arrive,advance,act,nearby,goal,lightAt,cold,lit,next,dialText,replay,atPost,deliveredToStop,briefing,trail,
   restart(index){return restartProgress(s,index)},
-  get canTravel(){return canTravel()},get completed(){return completed()},
+  get canTravel(){return canTravel()},get completed(){return completed()},get finished(){return finished()},
   get sceneAge(){return age},get finale(){return focus==='bell'&&talkAt>=1},
   get warm(){return s.step>=3},get heat(){return heat},get chapter(){return chapter()},
   get count(){return count()},get peace(){return s.step===7},get canSave(){return canSave},

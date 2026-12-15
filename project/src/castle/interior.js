@@ -96,7 +96,8 @@ const spaces = {
 export function walkSpace(name){
  const room=spaces[name]
  const [left,right,back,front]=room.walls
- const blocks=room.solids.map(rect=>rect.slice(0,4))
+ const solids=room.solids.slice(),blocks=solids.map(rect=>rect.slice(0,4))
+ function addSolid(rect){solids.push(rect);blocks.push(rect.slice(0,4))}
  function move(x,z,dx,dz){
   // Sweep both axes in short steps. Clamping just the blocked component
   // lets diagonal input glide along an edge and continue past its end.
@@ -118,7 +119,7 @@ export function walkSpace(name){
   }
   return [x,z]
  }
- return {...room,blocks,move}
+ return {...room,solids,blocks,addSolid,move}
 }
 
 const PI=Math.PI

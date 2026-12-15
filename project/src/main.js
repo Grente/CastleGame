@@ -16,6 +16,8 @@ import {walkSpace} from './castle/interior.js'
 import {panes,outsideView} from './core/windows.js'
 import {music,signal,tracks,currentTrack} from './audio/music.js'
 import {stage} from './story/post-office.js'
+import {guidingStar} from './story/guiding-star.js'
+import {resident} from './actors/howl.js'
 import {storyUI} from './ui/story-ui.js'
 import {beacons,bellFlight} from './story/beacons.js'
 import {heart} from './story/heart.js'
@@ -80,6 +82,7 @@ function tip(s,title='',duration=2.6){
 }
 const g=journey({hall:lounge.walk,corridor:walkSpace('corridor'),bed:suite.walk,bridge:walkSpace('bridge')},tip,cam.clone(),signal),{c}=g
 const plot=g.story,quest=storyUI(g,command),events=stage(out,inn,loft,cab,g)
+const starlight=guidingStar(out,inn,g),howl=resident(inn,g)
 const settings=settingsPanel(g,svg,command)
 const rigView=cameras(g,cam,lounge.views.fire),eye=g.lens.position
 const passage=thresholds(r,g,cam,worlds,rig)
@@ -126,10 +129,11 @@ function updateHud(){
  let focus=g.driving?c:eye
  let site=outdoor&&sites.find(s=>hypot(focus.x-s.x,focus.z-s.z)<12)
  let mode=g.driving?'驾驶':outdoor?'漫游':''
- let top=outdoor?site?.name||g.area.name:''
+ const opening=plot.s.step===0&&!plot.s.heard
+ const top=outdoor?site?.name||(opening?'':g.area.name):''
  if(tipEnd&&!hold&&((tipAt==='approach'||tipAt==='land')&&a?.id==='door'||a?.id==='exit'&&tipAt!=='exit'))hideTip()
  const exit=a?.id==='exit'
- const chatting=a?.id==='crow'
+ const chatting=a?.id==='crow'||a?.id==='howl'
  const reading=!!tipEnd&&tipAt===a?.id&&(chatting?$('tip').firstElementChild.textContent==='稻草人':['approach','site','door'].includes(a?.id))
  const prompt=reading?'':exit?'开门去'+regions[g.dest].name:a&&!g.driving?(a.id==='site'?sites[a.i].name+' · ':'')+a.label:''
  const line=mode?mode+' · '+viewTitle():viewTitle()
@@ -149,7 +153,7 @@ function updateHud(){
     const action=document.createElement('button')
     if(!touch)action.append($('prompt').firstElementChild)
     action.append(label)
-    action.onclick=()=>{if(!g.modal&&g.nearby()?.id==='crow')command('e')}
+    action.onclick=()=>{if(!g.modal&&g.nearby()?.id===a.id)command('e')}
     $('prompt').append(action)
    }else $('prompt').append(label)
    $('dialTrigger').hidden=!exit||!plot.canTravel
@@ -170,7 +174,7 @@ function close(){
  resetMove();refresh()
 }
 function command(k){
- if(!['settings','replay','j','m','f','v','g','c','e','p','h','?','escape','arrowleft','arrowright','a','d','enter','space'].includes(k))return
+ if(!['settings','replay','replayHome','j','m','f','v','g','c','e','p','h','?','escape','arrowleft','arrowright','a','d','enter','space'].includes(k))return
  if(!proof&&!['a','d'].includes(k))tickControls()
  if(meal||g.trans)return
  if(g.modal){
@@ -183,13 +187,15 @@ function command(k){
    if(['e','escape','enter','space'].includes(k)){
     const scene=plot.scene
     plot.advance(k==='escape')
-    if(plot.scene&&scene!=='bell')signal(scene===plot.scene?'page':plot.scene)
+    if(plot.scene==='promise'&&plot.pageNo===2)signal('reunion')
+    else if(plot.scene&&scene!=='bell')signal(scene===plot.scene?'page':plot.scene)
     refresh()
    }
    return
   }
   if(g.modal==='story'){
    if(k==='replay'&&plot.peace){plot.replay();signal('bell');refresh()}
+   else if(k==='replayHome'&&plot.finished){plot.replay(true);signal('promise');refresh()}
    else if(['j','escape','e'].includes(k))close()
    return
   }
@@ -367,8 +373,10 @@ function draw(dt){
  pulse(now,plot.heart,weather[2])
  ring(now,plot.s.step,plot.scene==='bell'&&plot.pageNo===1?plot.sceneAge:null)
  events.inside(now)
+ starlight.inside(now)
+ howl.update(now,weather[2])
  passage.preview(paint)
- const ending=plot.scene==='bell'?['bridge','out','hall'][plot.pageNo-1]:null
+ const ending=plot.scene==='bell'?['bridge','out','hall'][plot.pageNo-1]:plot.scene==='promise'?'hall':null
  paint(ending||(g.cockpit?'bridge':g.zone),cam,false)
  passage.finish()
 }
@@ -384,6 +392,7 @@ function paint(zone,lens,preview){
   hill(now,night,weather[1],view,c.x,c.z,focus.x,focus.z,low)
   flyBy(now,c,plot.scene==='bell'&&!plot.finale,night)
   events.outside(now,night,view.position)
+  starlight.outside(now)
   glowLights(now,g.region,plot.lightAt(g.region),plot.lit(g.region),plot.peace,night,plot.canTravel,plot.finale&&plot.pageNo===2?plot.sceneAge:null)
   meadow.visible=g.region===0
   if(meadow.visible)crow(now,night,weather[1],view.position)
@@ -490,7 +499,7 @@ if(proof){
   while(seconds>.034){frame(1/30,false);seconds-=1/30}
   frame(seconds,paint)
  }
- window.inspect=()=>({story:{...plot.s,chapter:plot.chapter+1,heat:plot.heat,page:plot.pageNo,scene:plot.scene,age:plot.sceneAge,complete:plot.completed,goal:plot.goal()?.task},where:g.zone,town:g.town,fade:g.fade,portal:passage.destination,cockpit:g.cockpit,windowEye:windowCamera?.position.toArray(),region:g.region,dest:g.dest,door:g.open,modal:g.modal,transition:g.trans?.id,driving:g.driving,park:g.park,near:g.nearby()?.id,view:g.view,angle:g.angle,origin:eye.toArray(),pitch:rigView.tilt,blend:rigView.blend,fov:cam.fov,orientation:cam.quaternion.toArray(),castle:c,meal:meal?.kind,marks:g.marks,weather,zoom:g.zoom,cam:cam.position.toArray(),tri:r.info.render.triangles})
+ window.inspect=()=>({howlVisible:howl.visible,story:{...plot.s,chapter:plot.chapter+1,heat:plot.heat,page:plot.pageNo,scene:plot.scene,age:plot.sceneAge,complete:plot.completed,goal:plot.goal()?.task},where:g.zone,town:g.town,fade:g.fade,portal:passage.destination,cockpit:g.cockpit,windowEye:windowCamera?.position.toArray(),region:g.region,dest:g.dest,door:g.open,modal:g.modal,transition:g.trans?.id,driving:g.driving,park:g.park,near:g.nearby()?.id,view:g.view,angle:g.angle,origin:eye.toArray(),pitch:rigView.tilt,blend:rigView.blend,fov:cam.fov,orientation:cam.quaternion.toArray(),castle:c,meal:meal?.kind,marks:g.marks,weather,zoom:g.zoom,cam:cam.position.toArray(),tri:r.info.render.triangles})
 }else requestAnimationFrame(()=>{
  const loader=$('start')
  loader.addEventListener('transitionend',()=>{loader.hidden=true},{once:true})
