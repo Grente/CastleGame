@@ -68,21 +68,22 @@ function smoothLips(pos,normals,k){
  // the triangle formed by its neighbours, even when the head turns.
  if(normals[k+2]<0&&Math.abs(x+18)<3&&Math.abs(y+5)<2){
   x=-14.8125;y=-4.667
-  pos[k]=x*.001;pos[k+1]=(1691+y)*.001
+  pos[k]=x*.001
  }
  // Align the three existing rings of the scan with the smile. Sculpt
  // the peaks and the recess in the face itself, under the same skinning.
  const u=Math.abs(x)/21,fade=1-T.MathUtils.smoothstep(u,.15,1)
  const bell=t=>Math.exp(-t*t)
- y+=amount*((1.35+.6*u)*bell(y/6)+.95*fade*bell((y+5)/1.9))
+ y+=amount*((1.35+.6*u)*bell(y/6)+.8*fade*bell((y+5)/1.9))
  pos[k+1]=(1691+y)*.001
  const h=y-2.55*u*u
- const top=bell((h-2.2)/2.1),bottom=bell((h+3.85)/2.55)
- const groove=bell(h/1.1)
- const depth=fade*(1.64*top+2.25*bottom-.95*groove)
+ const top=h-2.2,bottom=h+3.62
+ const upper=1.7*bell(top/2.1),lower=2.25*bell(bottom/2.55),groove=.95*bell(h/1.1)
+ const depth=fade*(upper+lower-groove)
  pos[k+2]=(T.MathUtils.lerp(z,129-.017*x*x+.29*y-.006*y*y,amount*.9)+depth)*.001
+ // Soften the slope across the crease for the room's moving light.
  const nx=.027*x+.005*x*depth
- const ny=-.21+.016*y+fade*(.43*(h-2.2)*top+.39*(h+3.85)*bottom-.5*h*groove)
+ const ny=-.21+.016*y+fade*(.25*top*upper+.17*bottom*lower-.53*h*groove)
  const s=127/Math.hypot(nx,ny,1)
  normals[k]=Math.round(T.MathUtils.lerp(normals[k],nx*s,amount))
  normals[k+1]=Math.round(T.MathUtils.lerp(normals[k+1],ny*s,amount))
@@ -156,18 +157,18 @@ function character(){
     float aa=clamp(.55*fwidth(lipPoint.y),.22,2.8);
     if(mask>0.){
      float bow=exp(-65.*(u-.23)*(u-.23));
-     float h=lipPoint.y-2.55*u*u-.30*bow+.27*exp(-96.*u*u);
+     float h=lipPoint.y-2.55*u*u-.36*bow+.31*exp(-96.*u*u);
      float fade=1.-smoothstep(.69,1.05,u);
      float upper=1.-smoothstep(.24,1.,length(vec2(u,(h-1.1)/(2.95+1.05*bow))));
      float lower=1.-smoothstep(.35,1.,length(vec2(u*1.18,(h+2.45)/3.45)));
-     float shadow=1.-smoothstep(.12,1.,length(vec2(u*1.7,(h+6.2)/2.5)));
-     float shine=1.-smoothstep(.05,1.,length(vec2((lipPoint.x+1.3)/7.3,(h+2.55)/1.42)));
+     float shadow=1.-smoothstep(.12,1.,length(vec2(u*1.6,(h+6.3)/2.65)));
+     float shine=1.-smoothstep(.05,1.,length(vec2((lipPoint.x+1.7)/7.2,(h+2.65)/1.56)));
      vec3 skin=vec3(.946,.678,.49);
      skin=mix(skin,vec3(.62,.315,.245),upper*.75);
      skin=mix(skin,vec3(.87,.45,.345),lower*.79);
-     skin*=1.-.24*shadow;
-     skin+=vec3(.18,.22,.19)*shine;
-     float width=.32+.22*bow+.32*smoothstep(.30,.72,u);
+     skin*=1.-.27*shadow;
+     skin+=vec3(.21,.245,.22)*shine;
+     float width=.37+.21*bow+.24*smoothstep(.30,.72,u);
      float crease=1.-smoothstep(width-aa,width+aa,abs(h));
      float hollow=1.-smoothstep(.1,2.2,abs(h));
      skin=mix(skin,vec3(.107,.043,.039),fade*(.41*hollow+(.37+.16*smoothstep(.06,.45,u))*crease));

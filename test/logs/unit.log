@@ -1,7 +1,7 @@
-2026-12-14T08:11:14.595Z
+2026-12-15T08:41:00.373Z
 
 > unit/story-order.mjs
-PASS 24 lamp orders, delivery, repeat visits, chapter gates, reloads and peace
+PASS 24 lamp orders, four chapters, reloads, peace and Howl at home
 PASS legacy saves at each chapter checkpoint
 
 > unit/check-sites.mjs
@@ -11,6 +11,14 @@ PASS 钟楼老城 镇心钟楼、面包工坊、红瓦驿站
 PASS 蒸汽港湾 起重吊塔、海港灯塔、蒸汽工场
 
 > unit/navigation.mjs
-PASS travel stamps, parking in three regions, fixed town house, lake and harbor shores
-PASS town helm returns to grass, manual boarding, saved stamps and area
+PASS downhill start and pasture layout
+PASS travel stamps, parking in two regions, fixed houses in town and harbor, lake and harbor shores
+PASS upstairs corridor, saved room, both doorways, return stairs and ground-floor clearance
+PASS camera-relative strafing, diagonal speed, analog input and drag steering
+PASS town and harbor helms return to grass, manual boarding, saved stamps and area
 PASS table collision and diagonal slide
+PASS saved corridor objectives before and after taking the ribbon
+PASS Howl occupies the hall only after the promise, with separate stair and stove interactions
+
+> unit/castle-clearance.mjs
+PASS porch clearance across 1920 walking poses and 33 folding positions
