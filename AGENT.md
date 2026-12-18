@@ -16,7 +16,7 @@ npm --prefix project test
 npm --prefix project run test:browser
 ```
 
-构建脚本 [scripts/build.cjs](project/scripts/build.cjs) 将 [main.js](project/src/main.js) 及依赖打包，连同 Three.js 许可写入 [frame.html](project/src/frame.html) 的两个占位符，输出根目录唯一的发布文件。保留 `/*app*/` 和 `<!--license-->` 各一次。新增资源要能随单文件离线使用。模块采用带 `.js` 后缀的显式相对导入，构建和测试路径集中在 [scripts/paths.cjs](project/scripts/paths.cjs)。
+构建脚本 [scripts/build.cjs](project/scripts/build.cjs) 从 [welcome.js](project/src/welcome.js) 打包，将脚本、开始页样式、横竖版 WebP 和许可嵌入 [frame.html](project/src/frame.html)，输出根目录唯一的发布文件。模板占位符各保留一次。点击 Start Game 后才初始化 [main.js](project/src/main.js)，测试模式 `#proof` 直接初始化游戏。新增资源要能随单文件离线使用。模块采用带 `.js` 后缀的显式相对导入，构建和测试路径集中在 [scripts/paths.cjs](project/scripts/paths.cjs)。
 
 哈尔的站姿模型和贴图已导出到 `project/src/actors/howl.bin` 和 `howl.webp`，随 HTML 离线分发。常规构建无需 Blender。仅在需要从用户提供的修复版模型重新导出时，在仓库根目录运行以下命令。导出脚本不会保存对源文件的修改。
 
@@ -65,6 +65,7 @@ blender --background --factory-startup --disable-autoexec docs/3d-main/3d-main/a
 | --- | --- |
 | `npm --prefix project test` | 24 种点灯顺序、旧存档、地标可达性、走廊导航、驾驶与碰撞、门廊间隙。直接加载源码 |
 | `npm --prefix project run test:browser` | 桌面和手机竖屏模拟，检查移动、视角、室内、投喂及断网运行 |
+| `npm --prefix project run test:welcome` | 开始页、外链、时段与音乐切换、加载动画、键盘和触屏启动、刷新 |
 | `npm --prefix project run test:audio` | 离线检查键盘和触屏互动的声音输出、独立静音、偏好保存和背景音乐 |
 | `npm --prefix project run test:story` | 走通四章、重开和存档。追加 `-- desktop` 或 `-- mobile` 可只测一种尺寸 |
 | `npm --prefix project run test:settings` | 设置菜单、重玩已解锁章节、取消与完整重置、其他存储键保护 |

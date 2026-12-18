@@ -1,0 +1,145 @@
+/* Keep the panorama's ridge under the crest even on ultrawide screens. */
+#welcome {
+  position:fixed; inset:0; z-index:10; overflow:hidden; isolation:isolate;
+  color:#fffbdf; background:#123c58; font-family:Georgia,"Times New Roman",serif;
+  --brass:#ffe7a5; --ink:#173e53;
+}
+.welcomeArt,.welcomeArt:before,.welcomeArt:after,#welcome:before,#welcome:after {
+  position:absolute; inset:0; content:""; pointer-events:none;
+}
+.welcomeArt {z-index:-3; background:#236393; transition:filter .9s}
+.welcomeArt:before {background:var(--wide) center 34% / cover no-repeat}
+.welcomeArt:after {transition:opacity .85s; opacity:0}
+#welcome:before {
+  z-index:-2;
+  background:linear-gradient(transparent 44%,#06406b19 49%,#0a375c91 64%,#0a3658a1 78%,#07233a9c);
+}
+#welcome:after {
+  z-index:-1;
+  background:radial-gradient(ellipse 48% 30% at 50% 72%,#0a365674,transparent);
+}
+#welcome[data-time="1"] .welcomeArt {filter:saturate(1.18)}
+#welcome[data-time="1"] .welcomeArt:after {
+  opacity:1; background:linear-gradient(#613767c4,#ff986497 32%,#ffe2965e 48%,#78344f99 80%,#502557);
+  mix-blend-mode:hard-light;
+}
+#welcome[data-time="2"] .welcomeArt {filter:brightness(.78)}
+#welcome[data-time="2"] .welcomeArt:after {
+  opacity:1;
+  background:radial-gradient(1px 1px at 35px 11px,#fff,transparent) 0 0/87px 103px,
+    radial-gradient(1.5px 1.5px at 64px 29px,#ffeda5,transparent) 0 0/191px 147px,
+    linear-gradient(#030e37fa,#101d55a3 21%,#24387066 42%,#0b256288 65%,#122448d4);
+}
+.titleMenu {
+  position:absolute; top:54%; width:100%; text-align:center; display:flex; flex-direction:column;
+  align-items:center; text-shadow:0 2px 8px #062a4b99,0 0 22px #fff5bd42;
+}
+.crest {width:auto; height:min(6.2vh,12vw); filter:drop-shadow(0 2px 4px #0b496f)}
+.titleMenu h1 {
+  margin:.35vh 0 0; font:normal min(8.4vh,9.4vw)/1.05 "Times New Roman",Georgia,serif;
+  letter-spacing:.074em; padding-left:.074em; text-transform:uppercase; white-space:nowrap;
+}
+.motto {
+  display:flex; align-items:center; gap:1em; margin:.7vh 0 0; color:#fff2cf;
+  text-transform:uppercase; font-size:clamp(10px,1.57vh,17px); line-height:1.3;
+  font-weight:bold; letter-spacing:.24em;
+}
+.motto:before,.motto:after {
+  content:""; width:4em; height:6px;
+  background:linear-gradient(90deg,transparent,var(--brass)) left center/95% 1px no-repeat,
+    conic-gradient(from 45deg,var(--brass) 0 100%) right center/6px 6px no-repeat;
+  clip-path:polygon(0 40%,calc(100% - 6px) 40%,calc(100% - 3px) 0,100% 50%,calc(100% - 3px) 100%,calc(100% - 6px) 60%,0 60%);
+}
+.motto:after {transform:scaleX(-1)}
+.playFrame {
+  margin-top:3.4vh; filter:drop-shadow(0 3px 8px #09294394);
+  width:clamp(222px,32vh,330px); height:clamp(46px,6.65vh,70px); max-width:80%;
+  transition:transform .2s,filter .2s;
+}
+#begin,#begin:before,#begin:after {
+  clip-path:polygon(0 50%,6.6% 0,93.4% 0,100% 50%,93.4% 100%,6.6% 100%);
+}
+#begin {
+  position:relative; isolation:isolate; width:100%; height:100%; border-radius:0;
+  color:var(--ink); background:linear-gradient(#fff5bf,#c39344 62%,#ffeab1);
+  font:bold clamp(16px,2.15vh,23px) Georgia,serif; letter-spacing:.13em;
+  padding:0 0 0 .13em; text-transform:uppercase; touch-action:manipulation;
+}
+#begin:before,#begin:after {position:absolute; z-index:-1; content:""}
+#begin:before {inset:2px; background:#a67235}
+#begin:after {inset:3px; background:linear-gradient(#fffdf0,#fff2ce); box-shadow:inset 0 0 9px #e4b75780}
+.playFrame:hover,.playFrame:focus-within {filter:drop-shadow(0 0 12px #ffdc88); transform:translateY(-2px)}
+.playFrame:active {transform:scale(.97)}
+#begin:focus-visible:after {inset:5px}
+.titleMenu nav {
+  display:flex; align-items:center; margin-top:1vh; white-space:nowrap;
+  font:600 clamp(15px,2.08vh,20px)/1.2 "Trebuchet MS","Segoe UI",sans-serif;
+  text-shadow:0 1px 4px #05213e;
+}
+.titleMenu a {
+  display:inline-flex; align-items:center; justify-content:center; gap:.45em;
+  padding:0 1.05em; min-height:44px; color:white; text-decoration:none;
+  position:relative; transition:color .2s;
+}
+.titleMenu a+a:before {
+  position:absolute; left:0; content:""; height:1.1em; width:1px; background:#ffe6aac7;
+}
+.titleMenu a svg {width:1.35em; height:1.35em; color:#ffe7ab; filter:drop-shadow(0 1px 2px #123c58)}
+.titleMenu a:after {
+  content:""; width:.65em; height:.65em; margin-left:-.1em;
+  background:linear-gradient(currentColor,currentColor) top/100% 1.5px no-repeat,
+    linear-gradient(currentColor,currentColor) right/1.5px 100% no-repeat,
+    linear-gradient(135deg,transparent 42%,currentColor 45% 55%,transparent 58%);
+}
+.titleMenu a:hover,.titleMenu a:focus-visible {color:var(--brass); text-decoration:underline; text-underline-offset:4px}
+#welcome :focus-visible {outline:2px solid var(--brass); outline-offset:2px}
+.menuTools {
+  position:absolute; bottom:max(2.5%,env(safe-area-inset-bottom));
+  left:max(3.1%,env(safe-area-inset-left)); right:max(3.1%,env(safe-area-inset-right));
+  display:flex; justify-content:space-between; pointer-events:none;
+}
+.menuTools div {display:flex; gap:clamp(2px,1vw,14px); pointer-events:auto}
+.menuTools button {width:clamp(44px,5.6vh,54px); aspect-ratio:1; border:1px solid transparent; color:white}
+.menuTools .i {width:54%; height:54%; stroke-width:1.5; filter:drop-shadow(0 1px 3px #12293b80)}
+.menuTools button[aria-pressed=true] {background:#f8db8624; color:#ffedae; border-color:#ffedaec7}
+#menuMusic[aria-pressed=false] .soundWave,#menuMusic[aria-pressed=true] .silent {display:none}
+@media (max-aspect-ratio:2/3) {
+  .welcomeArt:before {background-image:var(--tall)}
+  .titleMenu {top:51%}
+  .titleMenu h1 {margin-top:1vh}
+  .motto {font-size:min(2.9vw,15px); margin-top:1.25vh}
+  .playFrame {width:61%; height:clamp(44px,6vh,70px); margin-top:4vh}
+  .titleMenu nav {font-size:min(4vw,19px); margin-top:1.1vh}
+  .titleMenu a {padding:0 .85em}
+}
+@media (min-aspect-ratio: 11/6) {
+  /* Extend just the clouds on the sides, keeping the castle in proportion. */
+  .welcomeArt {background:var(--wide) center / 100% 100%}
+  .welcomeArt:before {
+    width:177.7vh; margin:auto;
+    mask-image:linear-gradient(90deg,transparent,#000 17% 83%,transparent);
+    -webkit-mask-image:linear-gradient(90deg,transparent,#000 17% 83%,transparent);
+  }
+}
+@media (max-height:610px) {
+  .playFrame {margin-top:2vh; width:clamp(174px,39vh,222px); height:clamp(35px,7.8vh,46px)}
+  #begin {font-size:clamp(13px,3vh,16px)}
+  .titleMenu nav {font-size:clamp(12px,2.7vh,14px); margin-top:.5vh}
+  .titleMenu a {min-height:36px}
+  .menuTools {bottom:max(1%,env(safe-area-inset-bottom))}
+  .menuTools button {width:40px}
+}
+@media (max-height:460px) {
+  .titleMenu h1 {font-size:min(7.5vh,8vw)}
+  .motto {font-size:9px}
+  .titleMenu a {min-height:32px}
+}
+@media (max-height:355px) {
+  .motto {display:none}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .titleMenu {animation:arrive .65s ease-out}
+  .crest {animation:shimmer 3.6s ease-in-out infinite alternate}
+  @keyframes arrive {from{opacity:0; transform:translateY(8px)}}
+  @keyframes shimmer {to{filter:drop-shadow(0 1px 3px #174669) drop-shadow(0 0 9px #fff4b3ad)}}
+}

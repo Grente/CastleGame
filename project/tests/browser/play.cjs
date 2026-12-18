@@ -6,15 +6,8 @@ const {launchBrowser}=require('../../scripts/browser.cjs'),assert=require('node:
  p.setDefaultTimeout(60000)
  const err=[]
  p.on('pageerror',e=>err.push(e.message));p.on('request',r=>{if(!r.url().startsWith('file:'))err.push(r.url())})
- await p.addInitScript(()=>document.addEventListener('DOMContentLoaded',()=>{
-  const loader=document.querySelector('#start')
-  window.loadingVisible=!window.ready&&loader.offsetHeight>0&&loader.textContent.includes('正在加载，请稍后')&&
-   loader.getAnimations({subtree:true}).some(a=>a.animationName==='windmill')
- }))
  await p.goto(require('../../scripts/paths.cjs').gameUrl)
- assert.equal(await p.title(),'移动城堡')
- assert.equal(await p.locator('#start b').textContent(),'移动城堡')
- assert.equal(await p.evaluate(()=>window.loadingVisible),true)
+ await p.click('#begin')
  await p.waitForFunction(()=>window.ready)
  await p.locator('#start').waitFor({state:'hidden'})
  assert.equal(await p.locator('#local').isVisible(),false)
@@ -30,7 +23,9 @@ const {launchBrowser}=require('../../scripts/browser.cjs'),assert=require('node:
  await p.waitForFunction(()=>document.querySelector('#speech').innerText.includes('干柴'))
  await p.keyboard.press('e');await p.waitForSelector('#storyTalk[hidden]',{state:'hidden'})
  console.log('real-time W, D and E triggered scarecrow dialogue')
- await p.reload();await p.waitForFunction(()=>window.ready)
+ await p.reload()
+ await p.locator('#begin').press('Enter')
+ await p.waitForFunction(()=>window.ready)
  await p.keyboard.press('m')
  await p.waitForSelector('#atlas:not([hidden])')
  await p.keyboard.press('Escape')

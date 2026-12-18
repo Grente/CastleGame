@@ -58,6 +58,7 @@ function begin(){
  schedule()
 }
 export function currentTrack(){return track}
+export function musicEnabled(){return enabled}
 export function chooseTrack(index){
  if(index===track||!tracks[index])return
  track=index

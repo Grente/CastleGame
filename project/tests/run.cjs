@@ -6,7 +6,8 @@ const { logs } = require('../scripts/paths.cjs')
 
 const suites = {
   unit: [['unit/story-order.mjs'], ['unit/check-sites.mjs'], ['unit/navigation.mjs'], ['unit/castle-clearance.mjs']],
-  browser: [['browser/verify.cjs', '--quick']],
+  browser: [['browser/welcome.cjs'], ['browser/verify.cjs', '--quick']],
+  welcome: [['browser/welcome.cjs']],
   audio: [['browser/interaction-music.cjs']],
   story: [['browser/story-test.cjs']],
   doors: [['browser/open-door.cjs'], ['browser/open-door.cjs', 'phone'], ['browser/movement-test.cjs']],

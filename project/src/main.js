@@ -14,7 +14,7 @@ import {bridge} from './castle/bridge.js'
 import {helm} from './castle/helm.js'
 import {walkSpace} from './castle/interior.js'
 import {panes,outsideView} from './core/windows.js'
-import {music,signal,tracks,currentTrack} from './audio/music.js'
+import {music,musicEnabled,signal,tracks,currentTrack} from './audio/music.js'
 import {stage} from './story/post-office.js'
 import {guidingStar} from './story/guiding-star.js'
 import {resident} from './actors/howl.js'
@@ -274,22 +274,34 @@ for(let kind of ['egg','log'])$(kind).onclick=()=>{
  $('food').hidden=true;meal={kind,start:now+(proof?0:min(.3,(performance.now()-clock)/1000)),duration:kind==='egg'?3.5:4.7}
  $('during').firstElementChild.textContent=kind==='egg'?'嚼蛋壳…':'啃木柴…';refresh()
 }
+function selectWeather(index){
+ weatherBtns.forEach((a,j)=>{a.classList.toggle('on',index===j);a.setAttribute('aria-pressed',String(index===j))})
+}
+const initialTime=Number($('weather').dataset.initial)||0
+weather=weatherBtns.map((_,i)=>+(i===initialTime))
+selectWeather(initialTime)
 weatherBtns.forEach((b,i)=>b.onclick=()=>{
  if(meal)return
  sky={from:weather.slice(),to:i,start:now}
- weatherBtns.forEach((a,j)=>{a.classList.toggle('on',i===j);a.setAttribute('aria-pressed',String(i===j))})
+ selectWeather(i)
  tip(b.title)
 })
+function showMusicState(on){
+ $('music').classList.toggle('on',on);$('music').setAttribute('aria-pressed',String(on))
+ $('music').title=on?'关闭背景音乐':'开启背景音乐';$('music').setAttribute('aria-label',$('music').title)
+}
+showMusicState(musicEnabled())
 $('music').onclick=()=>{
  try{
- let on=music();$('music').classList.toggle('on',on);$('music').setAttribute('aria-pressed',String(on))
- $('music').title=on?'关闭背景音乐':'开启背景音乐';$('music').setAttribute('aria-label',$('music').title)
+ const on=music()
+ showMusicState(on)
  tip(on?tracks[currentTrack()]+(currentTrack()===0?'  ·  钢琴改编':'  ·  3/4'):'背景音乐已关闭')
  }catch{tip('当前浏览器无法播放音乐')}
 }
 if(!document.fullscreenEnabled)$('screen').hidden=true
 $('screen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{tip('浏览器不支持全屏')}}
 document.onfullscreenchange=()=>{$('screen').title=document.fullscreenElement?'退出全屏':'全屏';$('screen').setAttribute('aria-label',$('screen').title)}
+document.onfullscreenchange()
 const movement=key=>{
  if(key.startsWith('Key'))return key.slice(3).toLowerCase()
  if(key.startsWith('Shift'))return 'shift'
